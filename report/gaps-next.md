@@ -234,7 +234,7 @@ Static scan: 855 Lean files, 349,419 lines; the only 3 `sorry` tokens are in
 intentional placeholder file, excluded from `defaultTargets`. No project axiom
 declarations. Claim status: **checked statically and build checked** in GitHub
 Actions (`lake build` exit 0; see [lean-audit.md](lean-audit.md)). Comparator
-in run `51708564534`: **strict mode failed with exit 1** at the run sandbox
+in run `51708564534`: **strict mode failed with exit 1** at the landrun sandbox
 (Landlock ABI v8 on the runner, v9 required); **development mode** (explicitly
 unsandboxed, `--development`) built `Solution`, exported `e_to_r`, `e_to_r_osii`,
 `r_to_e`, and the Lean default kernel accepted the solution (`Your solution is
