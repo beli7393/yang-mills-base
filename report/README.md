@@ -161,6 +161,21 @@ step, and strong-coupling implication. The first SU2 run `51734343475` failed
 on proof-script details; `429e476` fixed them. Details in
 [gaps-next.md](gaps-next.md).
 
+SU(2) strong-coupling run [51737411459](https://github.com/beli7393/yang-mills-base/actions/runs/51737411459)
+(`beli7393/yang-mills-base@a0b7d29…#lean`) finished `success`: `lake build`
+exit 0 in 25.5 s, artifact `lean-audit-merged-51737411459`; scan: 7 Lean
+files, 1391 lines, **`sorry=0`**, `admit=0`, `axiom decl=0`. It adds
+`lean/GapNext/SU2Strong.lean` and the balanced flip observable: the explicit
+small-`β` region `0 ≤ β ∧ β * 32(N+1)^4 ≤ 1/2` gives the coefficient bound
+`C_{V,j} ≤ ((4β)/4) * b_j / (1 − 3(4β))` with `b_j = 2 * 32(N+1)^4`; the orbit
+count is kept as the named hypothesis `SU2OrbitCountBound`, and
+`su2_strong_coupling_conditional` proves `DSh` from those two conditions. The
+current one-class full-torus cube datum does not satisfy the orbit count; the
+uniform `K_c ≤ α N_n` for all `k` and the weak-coupling side stay open. Runs
+`51736395095` and `51736896797` failed only in proof-script lines; commits
+`2039e1c` and `a0b7d29` fixed them. Details in [su2-setup.md](su2-setup.md)
+and [gaps-next.md](gaps-next.md).
+
 ## Headline findings
 
 - `mrdouglasny/lgt`: exists; GitHub Actions `lake build` success (run
@@ -200,7 +215,12 @@ on proof-script details; `429e476` fixed them. Details in
   Wilson setup now builds in run `51734869156` (`sorry=0`) with a finite
   partition function, conditional link kernels, and the deterministic and
   strong-coupling algebraic steps; the uniform bound for the actual SU(2)
-  measure is still open. The paper leaves the
+  measure is still open. A further SU(2) strong-coupling file now proves the
+  single-link coefficient hypothesis in the explicit small-`β` region
+  `0 ≤ β ∧ β * 32(N+1)^4 ≤ 1/2` in run `51737411459` (`sorry=0`), with the
+  orbit count named as `SU2OrbitCountBound` and a conditional `DSh` theorem;
+  the current one-class full-torus datum does not prove the orbit count, and
+  the uniform bound and weak coupling stay open. The paper leaves the
   uniform bound open; the review is in
   [`report/uniform-bound-review.md`](uniform-bound-review.md). See
   [gaps-next.md](gaps-next.md).
