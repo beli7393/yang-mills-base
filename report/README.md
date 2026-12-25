@@ -14,6 +14,9 @@ Yang–Mills problem is accepted here. The problem is open.**
 - [gaps-next.md](gaps-next.md) — the strongest three pieces, ordered by how
   much of the full proof each unlocks, with exact theorem statements, gaps,
   and the first crisp missing lemma.
+- [uniform-bound-review.md](uniform-bound-review.md) — devil's-advocate review
+  of the uniform constant in `OneCubeEstimate` `(D)` (hexagon:2610.00341v3 §X,
+  pp. 21–22, 34–41), under 40 lines.
 
 ## Builds off the cloud project
 
@@ -78,6 +81,18 @@ hexagon:2610.00341v3 §X (Definition 42, Theorems 43/45, §X.G item (D)) and
 the uniform estimate along the continuum tuning). The old `OneBox` placeholder
 was renamed `OneBoxOneCubeBound`. Details in [gaps-next.md](gaps-next.md).
 
+Uniform-bound review run [51723986045](https://github.com/beli7393/yang-mills-base/actions/runs/51723986045)
+(`beli7393/yang-mills-base@1417fc3…#lean`) finished `success`: `lake build`
+exit 0 in 13.7 s (8,478 jobs), artifact `lean-audit-merged-51723986045`; scan:
+3 Lean files, 388 lines, **`sorry=1`**, `admit=0`, `axiom decl=0`. It adds
+[`report/uniform-bound-review.md`](uniform-bound-review.md) (24 lines) and
+weakens sub-lemma 12 to the explicit scale constant
+`scaleConstant βW n k = alphaStarSU2 (βW k) (n k)`: the single `sorry` is now
+at the uniform step `∃ α<1, ℓ>0, ∀ k, A_k ≤ α ∧ n_k a_k ≤ ℓ`. The review finds
+that the paper states `(D)` as unproved (p. 34), not hidden in a constant;
+forest-gauge, gauge-disorder, single-line and scale risks remain open. Details
+in [gaps-next.md](gaps-next.md).
+
 ## Headline findings
 
 - `mrdouglasny/lgt`: exists; GitHub Actions `lake build` success (run
@@ -105,7 +120,8 @@ was renamed `OneBoxOneCubeBound`. Details in [gaps-next.md](gaps-next.md).
   one-cube estimate remains open.
 - OneCube gate started: [`lean/GapNext/OneCube.lean`](../lean/GapNext/OneCube.lean)
   states the paper's `D(n, α)` as `YangMillsGapNext.OneCubeEstimate` and builds
-  in run `51722013871` with **1 `sorry`** (11 of 12 sub-lemmas closed). The
-  open sub-lemma is `oneCubeEstimate_of_wilson_tuning`; the uniform cube
-  estimate along the continuum tuning is still missing. See
+  in run `51723986045` with **1 `sorry`** (11 of 12 sub-lemmas closed; the
+  open sub-lemma now uses the weaker explicit scale constant). The paper leaves
+  the uniform bound open; the review is in
+  [`report/uniform-bound-review.md`](uniform-bound-review.md). See
   [gaps-next.md](gaps-next.md).
