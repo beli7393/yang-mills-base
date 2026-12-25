@@ -406,7 +406,7 @@ noncomputable def blowupTuning : TuningFamily where
     intro k hk
     have hKk : (K : ℝ) ≤ (k : ℝ) := by exact_mod_cast hk
     linarith
-  data k := zeroCubeData (n k)
+  data k := zeroCubeData (2 * (k + 1) ^ 2)
 
 /-- `blowupTuning` is a Wilson tuning: take `β_W k = 4k`. -/
 theorem blowupTuning_isWilson : IsWilsonTuning blowupTuning := by
