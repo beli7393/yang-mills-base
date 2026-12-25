@@ -293,29 +293,64 @@ lemma DSh_mono {n : ℕ} (D : CubeData n) {α β : ℝ} (hαβ : α ≤ β)
   refine (hD c).trans ?_
   exact mul_le_mul_of_nonneg_right hαβ (by unfold Ntrans; positivity)
 
-/-- **Sub-lemma 12 (weaker explicit-constant version).** For a Wilson tuning,
-assume at every scale `k` the bound `D(n_k, A_k)` holds with the explicit
-constant `A_k = scaleConstant (choose hW) F.n k` (supplied by
-`strong_coupling_DSh` where its hypotheses hold). Then `OneCubeEstimate`
-follows from one uniform step: fixed `α < 1` and `ℓ > 0` with `A_k ≤ α` and
-`n_k a_k ≤ ℓ` for all `k`.
+/-- A joint transverse-link resampling plan at every scale. `budget k j` is
+the averaged influence allowance for a boundary link `j` outside the cube at
+scale `k`, produced by jointly resampling the transverse links inside the cube.
+The field `resampling_bound` is the pointwise conclusion such a resampling must
+give for the Dobrushin--Shlosman coefficient `C_{V,j}`. -/
+structure JointResamplingPlan (F : TuningFamily) where
+  budget : ∀ k : ℕ, (F.data k).Link → ℝ
+  budget_nonneg : ∀ k j, 0 ≤ budget k j
+  resampling_bound : ∀ k (j : (F.data k).Link), j ∈ (F.data k).out →
+    (F.data k).C j ≤ budget k j
 
-The proof needs a uniform bound on the Dobrushin--Shlosman coefficient `K_c`
-along `β = β(a) → ∞` with a fixed `α < 1` and `n a ≤ ℓ`; the paper leaves this
-open (`hexagon:2610.00341v3`, Section X.G item (D), p. 34). It is not proved
-by the strong-coupling formula of Proposition 68. -/
-theorem oneCubeEstimate_of_wilson_tuning (F : TuningFamily)
-    (hW : IsWilsonTuning F)
-    (hScale : ∀ k : ℕ, DSh (F.data k)
-      (scaleConstant (Classical.choose hW) F.n k)) :
+/-- The uniform average that the resampling plan must give: one fixed
+`α < 1`, one fixed `ℓ > 0`, class-budget sums at most `α * Ntrans (n k)` at
+every scale, and `n k * a k ≤ ℓ` for every scale. -/
+def UniformAverageStep (F : TuningFamily) (P : JointResamplingPlan F) : Prop :=
+  ∃ α ℓ : ℝ, 0 < α ∧ α < 1 ∧ 0 < ℓ ∧
+    (∀ k : ℕ, (F.n k : ℝ) * F.a k ≤ ℓ) ∧
+    ∀ k : ℕ, ∀ c : Fin 64,
+      (∑ j ∈ (F.data k).out.filter
+        (fun j => (F.data k).classOf j = c), P.budget k j) ≤
+        α * Ntrans (F.n k)
+
+/-- The deterministic part of the resampling route: a per-link budget that
+dominates every boundary coefficient dominates every class sum. -/
+lemma classInfluence_le_budget_sum {n : ℕ} (D : CubeData n)
+    (B : D.Link → ℝ) (hB : ∀ j ∈ D.out, D.C j ≤ B j) (c : Fin 64) :
+    D.classInfluence c ≤
+      ∑ j ∈ D.out.filter (fun j => D.classOf j = c), B j := by
+  unfold CubeData.classInfluence
+  exact Finset.sum_le_sum (fun j hj => hB j (Finset.mem_filter.mp hj).1)
+
+/-- **Route B reduction (proved).** A joint resampling plan plus its uniform
+average step gives `OneCubeEstimate`. -/
+theorem oneCubeEstimate_of_joint_resampling (F : TuningFamily)
+    (P : JointResamplingPlan F) (hU : UniformAverageStep F P) :
     OneCubeEstimate F := by
-  have hUniform : ∃ α ℓ : ℝ, 0 < α ∧ α < 1 ∧ 0 < ℓ ∧
-      ∀ k : ℕ, scaleConstant (Classical.choose hW) F.n k ≤ α ∧
-        (F.n k : ℝ) * F.a k ≤ ℓ := by
-    sorry
-  rcases hUniform with ⟨α, ℓ, hα0, hα1, hℓ, h⟩
-  exact oneCubeEstimate_of_uniform_bounds F α ℓ hα0 hα1 hℓ
-    (fun k => DSh_mono (F.data k) (h k).1 (hScale k))
-    (fun k => (h k).2)
+  rcases hU with ⟨α, ℓ, hα0, hα1, hℓ, hscale, hclass⟩
+  refine oneCubeEstimate_of_uniform_bounds F α ℓ hα0 hα1 hℓ ?_ hscale
+  intro k c
+  exact (classInfluence_le_budget_sum (F.data k) (P.budget k)
+    (P.resampling_bound k) c).trans (hclass k c)
+
+/-- **The exact missing joint-resampling estimate for the Wilson tuning.**
+Produce a joint transverse-link resampling plan and its uniform average step.
+This needs a uniform bound on the averaged class sums of `C_{V,j}` along
+`β = β(a) → ∞` with fixed `α < 1` and `n a ≤ ℓ`; the paper leaves this open
+(`hexagon:2610.00341v3`, Section X.G item (D), p. 34, and p. 41 for the
+failure of single-line bounds). -/
+theorem exists_jointResamplingPlan_of_wilson_tuning (F : TuningFamily)
+    (hW : IsWilsonTuning F) :
+    ∃ P : JointResamplingPlan F, UniformAverageStep F P := by
+  sorry
+
+/-- **Sub-lemma 12 (joint-resampling route).** Derives `OneCubeEstimate` for a
+Wilson tuning from the single sorry above. -/
+theorem oneCubeEstimate_of_wilson_tuning (F : TuningFamily)
+    (hW : IsWilsonTuning F) : OneCubeEstimate F := by
+  rcases exists_jointResamplingPlan_of_wilson_tuning F hW with ⟨P, hU⟩
+  exact oneCubeEstimate_of_joint_resampling F P hU
 
 end YangMillsGapNext
