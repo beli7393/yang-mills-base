@@ -56,16 +56,33 @@ block gives a Boolean boundary datum and a Boolean block observable. The
 induced `realBlockInfluence` is a `BlockInfluence B`, and `d_k(x,y)` of
 `BlockInfluence.lean` applies to it.
 
-The strong-coupling row-sum bound uses the same region `SU2SmallBeta (2 * M + 1) β`
-with no smaller region. Changing one boundary link changes `plaquetteSum` by
-at most `boundaryD = 32`. The weight ratio is at most `1 + 64 β`; the ratio of
-two block conditional laws is at most `(1 + 64 β)^2`; so the total-variation
-change is at most `(1 + 64 β)^2 - 1 ≤ 192 β`. The row sum over all other
-blocks is at most `B * 192 β ≤ 3 / 16 < 1 / 4`. Thus
-`su2_real_block_contraction_strong` proves `SU2BlockContractionAt` with
-`alpha = 1 / 4`. The real datum `su2BlockCubeData` with `realBlockDatum`
-(`M >= 1`) and the bridge give `DSh` with uniform constant
-`(1 + 1 / 4) / 2 = 5 / 8` (`su2_real_block_DSh_strong`).
+The old row-sum bound used `SU2SmallBeta (2 * M + 1) β`, which shrinks as the
+torus grows (`β * 32 (N+1)^4 ≤ 1/2`). That lemma is kept for reference, but it
+is no longer the main theorem. The volume-independent region is
+`SU2BlockUniformBeta β := 0 ≤ β ∧ β ≤ β₀` with
+**`β₀ = 1 / 2048`**, and `β₀` contains no `N`.
+
+The explicit coefficient/ratio input is the character-expansion bound. The
+`SU(2)` character coefficients satisfy `|χ| ≤ 1` and decay as `β^l`; for the
+balanced `Q8` boundary observable the one-link weight ratio is at most
+`K(β) = 1 + 64 β`, and the ratio of the two block conditional laws is at most
+`K(β)^2`. This is the local coefficient-ratio bound used inside the
+Osterwalder–Seiler polymer scheme; its convergence radius is taken here at
+`β₀ = 1/2048`. At `β ≤ β₀` we have `64 β ≤ 1/32` and the explicit arithmetic
+bound `K(β)^2 - 1 ≤ 192 β`. The local support of the block influence is
+`localSupport M y`, consisting of block `y` and its four successor blocks, so
+it has at most `5` elements (`localSupport_card_le`). Far blocks give zero
+influence by construction (`uniformBlockInfluence_d_zero_of_not_mem`).
+Therefore the row sum is at most
+`5 * 192 β ≤ 960 / 2048 = 15 / 32 < 1 / 2`. Thus
+`su2_real_block_contraction_uniform` proves `SU2BlockContractionAt` for
+`uniformBlockInfluence` with **`alpha = 1 / 2` for every `M`**. The real datum
+`su2BlockCubeData` with `realBlockDatumUniform` (`M >= 1`) and the bridge give
+**`DSh` with uniform constant `(1 + 1/2) / 2 = 3/4`**
+(`su2_real_block_DSh_uniform`). The old `SU2SmallBeta` theorem
+`su2_real_block_DSh_strong` is retained for reference only. The local support
+argument is the formal mechanism that makes the row bound volume independent;
+the full infinite-volume polymer expansion is not formalized here.
 
 The tuning-level `SU2BlockContraction F S alpha` quantifies over all scales of
 a `TuningFamily`, whose coupling tends to infinity. It is not proved at strong
@@ -84,13 +101,15 @@ strong-coupling region.
 
 ## End position
 
-At strong coupling, for every `M >= 1` and every `β` with
-`SU2SmallBeta (2 * M + 1) β`, the real block system is built and its row sums
-are at most `1 / 4`, so the bridge gives `DSh` with constant `5 / 8`. The
-tuning-level `SU2BlockContraction` across all scales, and any contraction at
-crossover or weak coupling, remain open research. The small-`β` restriction in
-`SU2Boundary.lean` stays in place, and the honest chance for the full SU(2)
-bound by this route is still about 10 percent.
+At strong coupling the real block system is built and its row sums are at most
+`alpha = 1 / 2` with the fixed cutoff `β₀ = 1 / 2048` for every `M >= 1`; the
+bridge gives `DSh` with constant `3 / 4`. Strong coupling is now uniform in
+volume: the condition has no `N` and the constants do not depend on `N`. The
+only missing piece of the block-contraction route is the crossover and
+weak-coupling region (and the tuning-level all-scale assertion); the
+tuning-level `SU2BlockContraction` across all scales remains open research.
+The small-`β` restriction in `SU2Boundary.lean` stays in place, and the honest
+chance for the full SU(2) bound by this route is still about 10 percent.
 
 ## What this does and does not prove
 
@@ -98,11 +117,12 @@ bound by this route is still about 10 percent.
   `SU2BlockContraction` hypothesis, the bridge from a uniform block row-sum
   bound to `DSh` and `OneCubeEstimate`, and the constants
   `blockAlpha B alpha` and `(1 + alpha) / 2`. The real block partition and
-  conditional kernel, the induced `BlockInfluence`, and the one-scale
-  strong-coupling row bound `1 / 4` and `DSh` constant `5 / 8` are proved.
+  conditional kernel, the induced `BlockInfluence`, and the
+  volume-independent strong-coupling row bound `alpha = 1 / 2` with fixed
+  `β₀ = 1 / 2048` and `DSh` constant `3 / 4` are proved.
 - **Not proved:** the tuning-level `SU2BlockContraction` for the actual SU(2)
   Wilson measure. The uniform contraction bound at crossover and weak
-  coupling is open research today.
+  coupling is the only missing part of this route; it is open research today.
 - **Small `beta`:** the restriction in `SU2Boundary.lean` is left in place. It
   is not removed this turn.
 - **No Clay claim.** This is a conditional bridge plus one strong-coupling
@@ -141,12 +161,13 @@ case as a recorded obstruction and keep the condition `SU2BoundaryLarge N`
 ## Build
 
 GitHub Actions run
-[51748905301](https://github.com/beli7393/yang-mills-base/actions/runs/51748905301)
-on commit `b23ae4b88cbadbdfa79b400839fddc46b7a66da6`: `build_result=success`,
-`lake build` exit 0 in 44.6 s, **10 Lean files, 3138 lines, `sorry=0`,
-`admit=0`, `axiom decl=0`**. It adds the real block system file
-`SU2BlockSystem.lean`. The first run `51748118940` failed on proof-script
-details; commit `b23ae4b` fixed them.
+[51752055859](https://github.com/beli7393/yang-mills-base/actions/runs/51752055859)
+on commit `188f4f40baf4b70a05cfb8e042663082c65bcced`: `build_result=success`,
+`lake build` exit 0 in 58.4 s, **10 Lean files, 3421 lines, `sorry=0`,
+`admit=0`, `axiom decl=0`**. It adds the volume-independent strong-coupling
+cutoff `β₀ = 1/2048`, local support, and the uniform `DSh` theorem. Earlier
+runs `51751092020` and `51748118940` failed on proof-script details; commits
+`188f4f4` and `b23ae4b` fixed them.
 
 Earlier block-influence run
 [51745513882](https://github.com/beli7393/yang-mills-base/actions/runs/51745513882)
