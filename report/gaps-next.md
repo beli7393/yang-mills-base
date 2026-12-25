@@ -225,6 +225,25 @@ bound `K_c ≤ α N_n` for the actual SU(2) measure and the two cluster-expansio
 hypotheses remain open. The character/cluster expansion (Gemini strategy 1)
 fits Lean first; see the arm-strategy comparison in the report.
 
+**SU(2) strong-coupling coefficient bound (2026-12-25).** File
+[`lean/GapNext/SU2Strong.lean`](../lean/GapNext/SU2Strong.lean) adds the
+explicit small-`β` region `SU2SmallBeta N β := 0 ≤ β ∧ β * 32(N+1)^4 ≤ 1/2`
+and proves `su2_coefficient_bound_small_beta`:
+`C_{V,j} ≤ ((4β)/4) * (2 * strongD N) / (1 − 3(4β))` with
+`strongD N = 32(N+1)^4`, using a balanced flip observable, `|χ| ≤ 1`, a weight
+ratio `≤ 1 + 2βD(N)`, and `|condFlipMean| ≤ 2βD(N)`. The orbit count is the
+named missing hypothesis `SU2OrbitCountBound N β`; `su2_strong_coupling_conditional`
+proves `DSh (su2CubeData N β) (alphaStarSU2 (4β) (N+1))` from `SU2SmallBeta`
+and `SU2OrbitCountBound`. The current `su2CubeData` puts all torus links in
+one class, so it does not discharge the orbit count; a boundary-only cube
+datum with 64 classes is still needed. **Build:** success in run
+[51737411459](https://github.com/beli7393/yang-mills-base/actions/runs/51737411459)
+on commit `a0b7d29…`: `lake build` exit 0 in 25.5 s, **7 Lean files, 1391
+lines, `sorry=0`, `admit=0`, `axiom decl=0`**. Earlier runs `51736395095` and
+`51736896797` failed in proof-script lines; `2039e1c` and `a0b7d29` fixed them.
+**Verdict:** the coefficient hypothesis is proved at strong coupling; a uniform
+`K_c ≤ α N_n` for all `k` and the weak-coupling side remain open; no Clay claim.
+
 **Route A — forest/axial gauge failure test (2026-12-25).** Report
 [`report/forest-gauge.md`](forest-gauge.md) and Lean file
 [`lean/GapNext/ForestGauge.lean`](../lean/GapNext/ForestGauge.lean). On the
@@ -272,10 +291,11 @@ prove the missing uniform average; that analytic input is the explicit
 hypothesis `hU`.
 
 **Next missing steps in order.**
-1. Formalize the SU(2) Wilson Gibbs specification and prove the single-link
-   influence bound `C_{V,j} ≤ (β_W/4) b_j/(1−3β_W)` and the orbit count
-   `∑_{j∈c\V} b_j ≤ 10m³−2m²`, to discharge the hypotheses of
-   `strong_coupling_DSh` and obtain `D(n, α̂_n)` at strong coupling.
+1. Build a boundary-only SU(2) cube datum with 64 residue classes and prove
+   the orbit count `∑_{j∈c\V} 2D(N) ≤ 10m³−2m²` (`SU2OrbitCountBound`); the
+   single-link influence bound `C_{V,j} ≤ (β_W/4) b_j/(1−3β_W)` is now proved
+   in the explicit small-`β` region `0 ≤ β ∧ β * 32(N+1)^4 ≤ 1/2` in
+   `SU2Strong.lean`. Then extend the argument beyond strong coupling.
 2. Supply the explicit hypothesis `hU : ∃ P, UniformAverageStep F P` for the
    actual SU(2) Wilson tuning: build the joint transverse-link coupling inside
    the cube (p. 41) and prove the uniform class average with fixed `α < 1` and
