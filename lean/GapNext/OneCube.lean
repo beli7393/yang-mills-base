@@ -45,7 +45,7 @@ attribute [instance] CubeData.decEq
 /-- `K_c = ∑_{j ∈ c \ V} C_{V,j}`: the total outside influence on class `c`. -/
 noncomputable def CubeData.classInfluence {n : ℕ} (D : CubeData n) (c : Fin 64) : ℝ :=
   letI := D.decEq
-  ∑ j in D.out.filter (fun j => D.classOf j = c), D.C j
+  ∑ j ∈ D.out.filter (fun j => D.classOf j = c), D.C j
 
 /-- **The one-cube condition `D(n, α)`** (Definition 42 of
 `hexagon:2610.00341v3`): `K_c ≤ α N_n` for every class `c`, with
@@ -128,8 +128,9 @@ lemma alphaStar_pos {c0 : ℝ} {n : ℕ} (hc0 : 0 < c0)
   unfold alphaStar
   have hden : 0 < 1 - 12 * c0 := by linarith
   have hnpos : 0 < (n : ℝ) := by exact_mod_cast hn
+  have hn1 : (1 : ℝ) ≤ (n : ℝ) := by exact_mod_cast hn
   have hbracket : 0 < 20 / (n : ℝ) - 8 / (n : ℝ) ^ 2 := by
-    have hnum : 0 < 20 * (n : ℝ) - 8 := by nlinarith [hnpos]
+    have hnum : 0 < 20 * (n : ℝ) - 8 := by nlinarith [hn1]
     have heq : 20 / (n : ℝ) - 8 / (n : ℝ) ^ 2 =
         (20 * (n : ℝ) - 8) / (n : ℝ) ^ 2 := by
       field_simp
@@ -171,7 +172,7 @@ lemma class_bound_of_coefficient_bound {n : ℕ} (hn : 0 < n) (D : CubeData n)
   have hnpos : 0 < (n : ℝ) := by exact_mod_cast hn
   have hnne : (n : ℝ) ≠ 0 := ne_of_gt hnpos
   field_simp
-  ring_nf
+  le_rfl
 
 /-- Sub-lemma 7: the physical gap `m_* = log(1/α)/(2ℓ)` is positive. -/
 lemma physicalGap_pos {α ℓ : ℝ} (hα0 : 0 < α) (hα1 : α < 1)
@@ -225,12 +226,12 @@ theorem oneCubeEstimate_class_bound {F : TuningFamily} (hE : OneCubeEstimate F) 
 /-- Sub-lemma 11: the conditional strong-coupling statement of Proposition 68.
 If the boundary coefficients obey the single-link bound
 `C_{V,j} ≤ (β_W/4) b_j/(1 - 3 β_W)` and `∑_{j∈c\V} b_j ≤ 10m³ - 2m²`, then
-`D(n, α̂_n)` holds with `α̂_n = alphaStarSU2 βW n`. -/
+`D(n, α̂_n)` holds with `α̂_n = alphaStarSU2 β_W n`. -/
 theorem strong_coupling_DSh {βW : ℝ} (hβ0 : 0 ≤ βW) (hβ3 : 3 * βW < 1)
     {n : ℕ} (hn : 0 < n) (D : CubeData n) (b : D.Link → ℝ)
     (hC : ∀ j ∈ D.out, D.C j ≤ (βW / 4) * b j / (1 - 3 * βW))
     (hcount : ∀ c : Fin 64,
-      (∑ j in D.out.filter (fun j => D.classOf j = c), b j) ≤
+      (∑ j ∈ D.out.filter (fun j => D.classOf j = c), b j) ≤
         10 * ((n : ℝ) / 2) ^ 3 - 2 * ((n : ℝ) / 2) ^ 2) :
     DSh D (alphaStarSU2 βW n) := by
   have hK : ∀ c : Fin 64, D.classInfluence c ≤
@@ -239,15 +240,15 @@ theorem strong_coupling_DSh {βW : ℝ} (hβ0 : 0 ≤ βW) (hβ3 : 3 * βW < 1)
     intro c
     have hsum : D.classInfluence c ≤
         (βW / 4) / (1 - 3 * βW) *
-          (∑ j in D.out.filter (fun j => D.classOf j = c), b j) := by
+          (∑ j ∈ D.out.filter (fun j => D.classOf j = c), b j) := by
       unfold CubeData.classInfluence
       calc
-        (∑ j in D.out.filter (fun j => D.classOf j = c), D.C j)
-            ≤ ∑ j in D.out.filter (fun j => D.classOf j = c),
+        (∑ j ∈ D.out.filter (fun j => D.classOf j = c), D.C j)
+            ≤ ∑ j ∈ D.out.filter (fun j => D.classOf j = c),
                 ((βW / 4) * b j / (1 - 3 * βW)) := by
               refine Finset.sum_le_sum (fun j hj => hC j (Finset.mem_filter.mp hj).1)
         _ = (βW / 4) / (1 - 3 * βW) *
-              (∑ j in D.out.filter (fun j => D.classOf j = c), b j) := by
+              (∑ j ∈ D.out.filter (fun j => D.classOf j = c), b j) := by
               rw [Finset.mul_sum]
               refine Finset.sum_congr rfl (fun j _ => ?_)
               ring
@@ -255,7 +256,7 @@ theorem strong_coupling_DSh {βW : ℝ} (hβ0 : 0 ≤ βW) (hβ3 : 3 * βW < 1)
     have hcoef : 0 ≤ (βW / 4) / (1 - 3 * βW) :=
       div_nonneg (by positivity) hden.le
     have hstep : (βW / 4) / (1 - 3 * βW) *
-          (∑ j in D.out.filter (fun j => D.classOf j = c), b j)
+          (∑ j ∈ D.out.filter (fun j => D.classOf j = c), b j)
         ≤ (βW / 4) / (1 - 3 * βW) *
           (10 * ((n : ℝ) / 2) ^ 3 - 2 * ((n : ℝ) / 2) ^ 2) :=
       mul_le_mul_of_nonneg_left (hcount c) hcoef
