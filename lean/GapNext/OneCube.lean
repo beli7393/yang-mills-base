@@ -274,7 +274,7 @@ theorem strong_coupling_DSh {βW : ℝ} (hβ0 : 0 ≤ βW) (hβ3 : 3 * βW < 1)
   have hcb := class_bound_of_coefficient_bound hn D (βW / 4) (by positivity) h12 hK
   have hαeq : alphaStar (βW / 4) n = alphaStarSU2 βW n := by
     unfold alphaStar alphaStarSU2
-    have h1 : 1 - 3 * βW ≠ 0 := by linarith
+    have h1 : 1 - βW * 3 ≠ 0 := by linarith
     have h2 : 4 - βW * 12 ≠ 0 := by linarith
     field_simp [h1, h2]
     ring
