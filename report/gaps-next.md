@@ -296,6 +296,31 @@ to ten years: low, about 10 percent. The small-`beta` restriction in
 class split: one link already weighs `64 > 117/4`, and a larger `Q8`-like
 subgroup does not lower `boundaryD = 32`. No Clay claim.
 
+**Real SU(2) block system at strong coupling (2026-12-25).** Report
+[`report/block-influence.md`](block-influence.md) and Lean file
+[`lean/GapNext/SU2BlockSystem.lean`](../lean/GapNext/SU2BlockSystem.lean).
+For torus side `n = 2 * M + 2`, the file defines block scale `R = 2`, block
+count `B = (M + 1)^4 = N_n`, block states, the block conditional kernel
+`blockKernel`, and proves it is a probability kernel (`blockPartition_pos`,
+`blockKernel_nonneg`, `blockKernel_sum_one`). The induced
+`realBlockInfluence` is a `BlockInfluence B`. In the same small-`β` region
+`SU2SmallBeta (2 * M + 1) β`, one boundary-link change gives weight ratio at
+most `1 + 64 β` and block-law TV at most `(1 + 64 β)^2 - 1 ≤ 192 β`; hence
+row sums are at most `B * 192 β ≤ 3 / 16 < 1 / 4`. Thus
+`su2_real_block_contraction_strong` proves the row-sum part at one scale with
+`alpha = 1 / 4`, and `su2_real_block_DSh_strong` gives `DSh` with uniform
+constant `5 / 8`. **Build:** success in run
+[51748905301](https://github.com/beli7393/yang-mills-base/actions/runs/51748905301)
+on commit `b23ae4b…`: `lake build` exit 0 in 44.6 s, **10 Lean files, 3138
+lines, `sorry=0`, `admit=0`, `axiom decl=0`**; first run `51748118940` failed
+on proof-script details, `b23ae4b` fixed them. **Verdict:** the real block
+system and one-scale strong-coupling contraction are proved; the tuning-level
+`SU2BlockContraction` (whose coupling tends to infinity) and crossover or weak
+coupling stay open. A numeric `Q8` test shows `su2Influence` increases with `β`
+(not monotone decreasing); this is a counterexample to the direction, not a
+proof of contraction failure. Honest chance remains about 10 percent; no Clay
+claim.
+
 **Route A — forest/axial gauge failure test (2026-12-25).** Report
 [`report/forest-gauge.md`](forest-gauge.md) and Lean file
 [`lean/GapNext/ForestGauge.lean`](../lean/GapNext/ForestGauge.lean). On the
@@ -344,11 +369,11 @@ hypothesis `hU`.
 
 **Next missing steps in order.**
 1. Prove `SU2BlockContraction` for the actual SU(2) Wilson measure at block
-   scale `R = 2`: construct `SU2BlockSystem` and prove a uniform row-sum
-   bound with a strict margin below `1` through crossover and weak coupling.
-   `BlockInfluence.lean` proves the bridge and the conditional theorem; the
-   analytic estimate is open research. The small-`β` restriction in
-   `SU2Boundary.lean` remains in place this turn.
+   scale `R = 2` beyond the strong-coupling region: `SU2BlockSystem.lean` now
+   builds the real block partition and conditional kernel and proves row sums
+   at most `1 / 4` for `SU2SmallBeta (2M+1) β`; the tuning-level all-scale
+   bound through crossover and weak coupling is open research. The small-`β`
+   restriction in `SU2Boundary.lean` remains in place this turn.
 2. Supply the explicit hypothesis `hU : ∃ P, UniformAverageStep F P` for the
    actual SU(2) Wilson tuning: build the joint transverse-link coupling inside
    the cube (p. 41) and prove the uniform class average with fixed `α < 1` and
