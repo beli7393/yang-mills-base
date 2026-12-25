@@ -1,0 +1,290 @@
+import Mathlib
+
+/-!
+# The one-cube estimate (D)
+
+Source: Deep Bhattacharjee, Ushashi Bhattacharya, James Montgomery Lockwood
+and Tristan Romanov, *One Cube Estimate Implies the Yang--Mills Mass Gap*,
+hexagon:2610.00341v3, Section X, Definition 42, Theorem 43, Theorem 45, and
+Section X.G item (D), p. 34.
+
+The earlier `OneCubeEstimate` in `GapNext.OneBox` was a placeholder
+`X 0 b ≤ ψ b`. The papers use the averaged Dobrushin--Shlosman inequality
+`D(n, α)` below as the one-cube estimate. We state that version.
+
+The file is deliberately abstract about the lattice Gibbs specification: it
+records the data of Definition 42 (the cube `V`, the outside links `A \ V`,
+the influence coefficients `C_{V,j}`, the 64 residue classes, and
+`N_n = (n/2)^4`). It does not construct the SU(2) Wilson measure.
+-/
+
+namespace YangMillsGapNext
+
+open Real
+
+/-- `N_n = (n/2)^4`, the number of translates of the cube `V` that contain a
+given active link (`hexagon:2610.00341v3`, Section X.A, after Definition 42). -/
+noncomputable def Ntrans (n : ℕ) : ℝ := ((n : ℝ) / 2) ^ 4
+
+/-- Data of Definition 42 of `hexagon:2610.00341v3` for a cube of even side
+`n ≥ 2`. `cube` is `V`; `out` is `A \ V`; `C j` is the boundary influence
+`C_{V,j}`; `classOf j` is the class of `j` modulo `2Z^4` (at most 64). -/
+structure CubeData (n : ℕ) where
+  Link : Type
+  [decEq : DecidableEq Link]
+  cube : Finset Link
+  out : Finset Link
+  hout_disjoint : Disjoint cube out
+  classOf : Link → Fin 64
+  C : Link → ℝ
+  C_nonneg : ∀ j, 0 ≤ C j
+
+attribute [instance] CubeData.decEq
+
+/-- `K_c = ∑_{j ∈ c \ V} C_{V,j}`: the total outside influence on class `c`. -/
+noncomputable def CubeData.classInfluence {n : ℕ} (D : CubeData n) (c : Fin 64) : ℝ :=
+  letI := D.decEq
+  ∑ j in D.out.filter (fun j => D.classOf j = c), D.C j
+
+/-- **The one-cube condition `D(n, α)`** (Definition 42 of
+`hexagon:2610.00341v3`): `K_c ≤ α N_n` for every class `c`, with
+`N_n = (n/2)^4`. -/
+def DSh {n : ℕ} (D : CubeData n) (α : ℝ) : Prop :=
+  ∀ c : Fin 64, D.classInfluence c ≤ α * Ntrans n
+
+/-- A continuum tuning: lattice spacing `a k`, coupling `β k`, cube side
+`n k` (even, at least 2), with `a k → 0` and `β k → ∞`. `data k` supplies
+Definition 42's data at scale `k`. -/
+structure TuningFamily where
+  a : ℕ → ℝ
+  β : ℕ → ℝ
+  n : ℕ → ℕ
+  hn : ∀ k, 2 ≤ n k
+  heven : ∀ k, Even (n k)
+  ha_pos : ∀ k, 0 < a k
+  ha_zero : ∀ ε : ℝ, 0 < ε → ∃ K : ℕ, ∀ k : ℕ, K ≤ k → a k < ε
+  hβ_unbounded : ∀ B : ℝ, ∃ K : ℕ, ∀ k : ℕ, K ≤ k → B ≤ β k
+  data : ∀ k : ℕ, CubeData (n k)
+
+/-- **`OneCubeEstimate`** is the cube estimate `(D)` of
+`hexagon:2610.00341v3`, Section X.G, p. 34: there are `α < 1` and `ℓ > 0`
+such that `D(n_k, α)` holds at `β_k` and `n_k a_k ≤ ℓ` for every `k`. -/
+def OneCubeEstimate (F : TuningFamily) : Prop :=
+  ∃ α ℓ : ℝ, 0 < α ∧ α < 1 ∧ 0 < ℓ ∧
+    ∀ k : ℕ, DSh (F.data k) α ∧ (F.n k : ℝ) * F.a k ≤ ℓ
+
+/-- The physical mass lower bound of Theorem 45 when `D(n, α)` holds with
+`n a ≤ ℓ`: `m_* = log(1/α)/(2ℓ)`. -/
+noncomputable def physicalGap (α ℓ : ℝ) : ℝ :=
+  Real.log (1 / α) / (2 * ℓ)
+
+/-- The exponent `α̂_n` of Proposition 68:
+`α̂_n = c0/(1 - 12 c0) * (20/n - 8/n²)`. -/
+noncomputable def alphaStar (c0 : ℝ) (n : ℕ) : ℝ :=
+  c0 / (1 - 12 * c0) * (20 / (n : ℝ) - 8 / (n : ℝ) ^ 2)
+
+/-- The SU(2) specialization of Proposition 68 with `c0 = β_W/4`. -/
+noncomputable def alphaStarSU2 (βW : ℝ) (n : ℕ) : ℝ :=
+  βW / (1 - 3 * βW) * (5 / (n : ℝ) - 2 / (n : ℝ) ^ 2)
+
+/-- Predicate for a Wilson tuning of SU(2): `β k = β_W k / 4` with
+`β_W k ≥ 0`. The full Wilson Gibbs specification is not constructed here. -/
+def IsWilsonTuning (F : TuningFamily) : Prop :=
+  ∃ βW : ℕ → ℝ, (∀ k, F.β k = βW k / 4) ∧ (∀ k, 0 ≤ βW k)
+
+/-! ## Sub-lemmas -/
+
+/-- Sub-lemma 1: `N_n > 0` for every nonempty cube side. -/
+lemma Ntrans_pos {n : ℕ} (hn : 0 < n) : 0 < Ntrans n := by
+  unfold Ntrans
+  have hn' : (0 : ℝ) < n := by exact_mod_cast hn
+  have hhalf : 0 < (n : ℝ) / 2 := by positivity
+  exact pow_pos hhalf 4
+
+/-- Sub-lemma 2: every class influence `K_c` is nonnegative. -/
+lemma classInfluence_nonneg {n : ℕ} (D : CubeData n) (c : Fin 64) :
+    0 ≤ D.classInfluence c := by
+  unfold CubeData.classInfluence
+  exact Finset.sum_nonneg (fun j _ => D.C_nonneg j)
+
+/-- Sub-lemma 3: `D(n, α)` bounds every individual boundary coefficient by
+`α N_n`. -/
+lemma coeff_le_of_DSh {n : ℕ} (D : CubeData n) {α : ℝ} (hD : DSh D α)
+    {j : D.Link} (hj : j ∈ D.out) :
+    D.C j ≤ α * Ntrans n := by
+  have hmem : j ∈ D.out.filter (fun i => D.classOf i = D.classOf j) := by
+    simp [hj]
+  have hsingle : D.C j ≤ D.classInfluence (D.classOf j) := by
+    unfold CubeData.classInfluence
+    exact Finset.single_le_sum (fun i _ => D.C_nonneg i) hmem
+  exact hsingle.trans (hD (D.classOf j))
+
+/-- Sub-lemma 4: the Proposition 68 exponent is positive when `0 < c0` and
+`12 c0 < 1`. -/
+lemma alphaStar_pos {c0 : ℝ} {n : ℕ} (hc0 : 0 < c0)
+    (h12 : 12 * c0 < 1) (hn : 0 < n) :
+    0 < alphaStar c0 n := by
+  unfold alphaStar
+  have hden : 0 < 1 - 12 * c0 := by linarith
+  have hnpos : 0 < (n : ℝ) := by exact_mod_cast hn
+  have hbracket : 0 < 20 / (n : ℝ) - 8 / (n : ℝ) ^ 2 := by
+    have hnum : 0 < 20 * (n : ℝ) - 8 := by nlinarith
+    have heq : 20 / (n : ℝ) - 8 / (n : ℝ) ^ 2 =
+        (20 * (n : ℝ) - 8) / (n : ℝ) ^ 2 := by
+      field_simp
+    rw [heq]
+    exact div_pos hnum (pow_pos hnpos 2)
+  exact mul_pos (div_pos hc0 hden) hbracket
+
+/-- Sub-lemma 5: in the SU(2) specialization, `α̂_n < 1` once the cube side
+exceeds `5 β_W/(1 - 3 β_W)`. -/
+lemma alphaStarSU2_lt_one {βW : ℝ} {n : ℕ}
+    (hβ0 : 0 ≤ βW) (hβ3 : 3 * βW < 1) (hn : 0 < n)
+    (hlarge : 5 * βW / (1 - 3 * βW) < (n : ℝ)) :
+    alphaStarSU2 βW n < 1 := by
+  unfold alphaStarSU2
+  have hden : 0 < 1 - 3 * βW := by linarith
+  have hnpos : 0 < (n : ℝ) := by exact_mod_cast hn
+  have hlt : 5 * βW < (n : ℝ) * (1 - 3 * βW) := by
+    rwa [div_lt_iff₀ hden] at hlarge
+  have h2 : 5 * βW * (n : ℝ) < ((n : ℝ) * (1 - 3 * βW)) * (n : ℝ) :=
+    mul_lt_mul_of_pos_right hlt hnpos
+  have heq : βW / (1 - 3 * βW) * (5 / (n : ℝ) - 2 / (n : ℝ) ^ 2) =
+      (βW * (5 * (n : ℝ) - 2)) / ((1 - 3 * βW) * (n : ℝ) ^ 2) := by
+    field_simp
+    ring
+  rw [heq, div_lt_one (mul_pos hden (pow_pos hnpos 2))]
+  nlinarith [h2]
+
+/-- Sub-lemma 6: the arithmetic of Proposition 68. If the class sums are
+bounded by `c0 (10 m³ - 2 m²)/(1 - 12 c0)` with `m = n/2`, then
+`D(n, α̂_n)` holds with `α̂_n = c0/(1 - 12 c0) (20/n - 8/n²)`. -/
+lemma class_bound_of_coefficient_bound {n : ℕ} (hn : 0 < n) (D : CubeData n)
+    (c0 : ℝ) (hc0 : 0 ≤ c0) (h12 : 12 * c0 < 1)
+    (hK : ∀ c : Fin 64, D.classInfluence c ≤
+      c0 * (10 * ((n : ℝ) / 2) ^ 3 - 2 * ((n : ℝ) / 2) ^ 2) / (1 - 12 * c0)) :
+    DSh D (alphaStar c0 n) := by
+  intro c
+  refine (hK c).trans ?_
+  unfold alphaStar Ntrans
+  have hden : 1 - 12 * c0 ≠ 0 := by linarith
+  have hnpos : 0 < (n : ℝ) := by exact_mod_cast hn
+  have hnne : (n : ℝ) ≠ 0 := ne_of_gt hnpos
+  field_simp
+  ring
+
+/-- Sub-lemma 7: the physical gap `m_* = log(1/α)/(2ℓ)` is positive. -/
+lemma physicalGap_pos {α ℓ : ℝ} (hα0 : 0 < α) (hα1 : α < 1)
+    (hℓ : 0 < ℓ) : 0 < physicalGap α ℓ := by
+  unfold physicalGap
+  have h1 : (1 : ℝ) < 1 / α := by
+    rw [lt_div_iff₀ hα0]
+    nlinarith
+  have hlog : 0 < Real.log (1 / α) := Real.log_pos h1
+  exact div_pos hlog (by positivity)
+
+/-- Sub-lemma 8: when `n a ≤ ℓ`, the lattice gap divided by the spacing is at
+least the physical gap `m_*`. -/
+lemma physicalGap_le_latticeGap_div {α ℓ a : ℝ} {n : ℕ}
+    (hα0 : 0 < α) (hα1 : α < 1) (hℓ : 0 < ℓ) (ha : 0 < a) (hn : 0 < n)
+    (hna : (n : ℝ) * a ≤ ℓ) :
+    physicalGap α ℓ ≤ (Real.log (1 / α) / (2 * (n : ℝ))) / a := by
+  unfold physicalGap
+  have h1 : (1 : ℝ) < 1 / α := by
+    rw [lt_div_iff₀ hα0]
+    nlinarith
+  have hlog : 0 < Real.log (1 / α) := Real.log_pos h1
+  have hnpos : 0 < (n : ℝ) := by exact_mod_cast hn
+  have hna_pos : 0 < (n : ℝ) * a := mul_pos hnpos ha
+  have hna_eq : (Real.log (1 / α) / (2 * (n : ℝ))) / a =
+      Real.log (1 / α) / (2 * ((n : ℝ) * a)) := by
+    field_simp
+    ring
+  rw [hna_eq]
+  have hden1 : 0 < 2 * ℓ := by positivity
+  have hden2 : 0 < 2 * ((n : ℝ) * a) := by positivity
+  rw [div_le_div_iff₀ hden1 hden2]
+  nlinarith [hlog, hna]
+
+/-- Sub-lemma 9: uniform bounds `D(n_k, α)` and `n_k a_k ≤ ℓ` give
+`OneCubeEstimate`. -/
+theorem oneCubeEstimate_of_uniform_bounds (F : TuningFamily) (α ℓ : ℝ)
+    (hα0 : 0 < α) (hα1 : α < 1) (hℓ : 0 < ℓ)
+    (hD : ∀ k, DSh (F.data k) α)
+    (hscale : ∀ k, (F.n k : ℝ) * F.a k ≤ ℓ) :
+    OneCubeEstimate F :=
+  ⟨α, ℓ, hα0, hα1, hℓ, fun k => ⟨hD k, hscale k⟩⟩
+
+/-- Sub-lemma 10: from `OneCubeEstimate` every class at every scale obeys the
+`D(n, α)` class bound. -/
+theorem oneCubeEstimate_class_bound {F : TuningFamily} (hE : OneCubeEstimate F) :
+    ∃ α ℓ : ℝ, 0 < α ∧ α < 1 ∧ 0 < ℓ ∧
+      ∀ k c, (F.data k).classInfluence c ≤ α * Ntrans (F.n k) := by
+  rcases hE with ⟨α, ℓ, hα0, hα1, hℓ, h⟩
+  exact ⟨α, ℓ, hα0, hα1, hℓ, fun k c => (h k).1 c⟩
+
+/-- Sub-lemma 11: the conditional strong-coupling statement of Proposition 68.
+If the boundary coefficients obey the single-link bound
+`C_{V,j} ≤ (β_W/4) b_j/(1 - 3 β_W)` and `∑_{j∈c\V} b_j ≤ 10m³ - 2m²`, then
+`D(n, α̂_n)` holds with `α̂_n = alphaStarSU2 β_W n`. -/
+theorem strong_coupling_DSh {βW : ℝ} (hβ0 : 0 ≤ βW) (hβ3 : 3 * βW < 1)
+    {n : ℕ} (hn : 0 < n) (D : CubeData n) (b : D.Link → ℝ)
+    (hC : ∀ j ∈ D.out, D.C j ≤ (βW / 4) * b j / (1 - 3 * βW))
+    (hcount : ∀ c : Fin 64,
+      (∑ j in D.out.filter (fun j => D.classOf j = c), b j) ≤
+        10 * ((n : ℝ) / 2) ^ 3 - 2 * ((n : ℝ) / 2) ^ 2) :
+    DSh D (alphaStarSU2 βW n) := by
+  have hK : ∀ c : Fin 64, D.classInfluence c ≤
+      (βW / 4) * (10 * ((n : ℝ) / 2) ^ 3 - 2 * ((n : ℝ) / 2) ^ 2) /
+        (1 - 12 * (βW / 4)) := by
+    intro c
+    have hsum : D.classInfluence c ≤
+        (βW / 4) / (1 - 3 * βW) *
+          (∑ j in D.out.filter (fun j => D.classOf j = c), b j) := by
+      unfold CubeData.classInfluence
+      calc
+        (∑ j in D.out.filter (fun j => D.classOf j = c), D.C j)
+            ≤ ∑ j in D.out.filter (fun j => D.classOf j = c),
+                ((βW / 4) * b j / (1 - 3 * βW)) := by
+              refine Finset.sum_le_sum (fun j hj => hC j (Finset.mem_filter.mp hj).1)
+        _ = (βW / 4) / (1 - 3 * βW) *
+              (∑ j in D.out.filter (fun j => D.classOf j = c), b j) := by
+              rw [Finset.mul_sum]
+              refine Finset.sum_congr rfl (fun j _ => ?_)
+              ring
+    have hden : 0 < 1 - 3 * βW := by linarith
+    have hcoef : 0 ≤ (βW / 4) / (1 - 3 * βW) :=
+      div_nonneg (by positivity) hden.le
+    have hstep : (βW / 4) / (1 - 3 * βW) *
+          (∑ j in D.out.filter (fun j => D.classOf j = c), b j)
+        ≤ (βW / 4) / (1 - 3 * βW) *
+          (10 * ((n : ℝ) / 2) ^ 3 - 2 * ((n : ℝ) / 2) ^ 2) :=
+      mul_le_mul_of_nonneg_left (hcount c) hcoef
+    have heq : (βW / 4) / (1 - 3 * βW) *
+          (10 * ((n : ℝ) / 2) ^ 3 - 2 * ((n : ℝ) / 2) ^ 2)
+        = (βW / 4) * (10 * ((n : ℝ) / 2) ^ 3 - 2 * ((n : ℝ) / 2) ^ 2) /
+            (1 - 12 * (βW / 4)) := by
+      have hd : 1 - 12 * (βW / 4) = 1 - 3 * βW := by ring
+      rw [hd]
+      ring
+    have hfinal := hsum.trans hstep
+    rwa [heq] at hfinal
+  have h12 : 12 * (βW / 4) < 1 := by linarith
+  have hcb := class_bound_of_coefficient_bound hn D (βW / 4) (by positivity) h12 hK
+  have hαeq : alphaStar (βW / 4) n = alphaStarSU2 βW n := by
+    unfold alphaStar alphaStarSU2
+    field_simp
+    ring
+  rwa [hαeq] at hcb
+
+/-- **Sub-lemma 12 (the open gate `(D)`).** The one-cube estimate for a Wilson
+continuum tuning of SU(2). This is the statement left open in
+`hexagon:2610.00341v3`, Section X.G, p. 34; the proof needs a uniform bound on
+the Dobrushin--Shlosman coefficient `K_c` along `β = β(a) → ∞` with a fixed
+`α < 1` and `n a ≤ ℓ`. -/
+theorem oneCubeEstimate_of_wilson_tuning (F : TuningFamily)
+    (hW : IsWilsonTuning F) :
+    OneCubeEstimate F := by
+  sorry
+
+end YangMillsGapNext
