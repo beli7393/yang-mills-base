@@ -86,8 +86,14 @@ private lemma sum_indicator_eq_card_finset {α : Type*} (s : Finset α)
   | empty => simp
   | insert a s ha ih =>
       by_cases h : p a
-      · simp [Finset.sum_insert ha, Finset.filter_insert, h, ih]
-      · simp [Finset.sum_insert ha, Finset.filter_insert, h, ih]
+      · have hnot : a ∉ s.filter p := by
+          simp only [Finset.mem_filter]
+          exact fun hh => ha hh.1
+        rw [Finset.sum_insert ha, Finset.filter_insert, if_pos h, ih,
+          Finset.card_insert_of_not_mem hnot]
+        simp
+      · rw [Finset.sum_insert ha, Finset.filter_insert, if_neg h, ih]
+        simp [h]
 
 private lemma sum_indicator_le_one_of_injective {α β : Type*} [Fintype α]
     [DecidableEq β] (f : α → β) (hf : Function.Injective f) (y : β) :
@@ -117,8 +123,20 @@ lemma sum_indicator_first_le (N : ℕ) (j : LinkIdx N) :
   simp_rw [hinner]
   have hprod : (∑ x : Point N, ∑ μ : Fin 4,
       (if (x, μ) = j then (1 : ℝ) else 0)) ≤ 1 := by
-    rw [← Fintype.sum_prod_type]
-    exact sum_indicator_le_one_of_injective id Function.injective_id j
+    rcases j with ⟨x0, μ0⟩
+    have hinner2 : ∀ x : Point N,
+        (∑ μ : Fin 4, (if (x, μ) = (x0, μ0) then (1 : ℝ) else 0)) =
+          (if x = x0 then (1 : ℝ) else 0) := by
+      intro x
+      by_cases hx : x = x0
+      · subst hx
+        simp
+      · have hne : ∀ μ : Fin 4, (x, μ) ≠ (x0, μ0) := by
+          intro μ hμ
+          exact hx (congrArg Prod.fst hμ)
+        simp [hne]
+    simp_rw [hinner2]
+    simp
   calc
     (∑ x : Point N, ∑ μ : Fin 4, (if (x, μ) = j then (4 : ℝ) else 0))
         = ∑ x : Point N, ∑ μ : Fin 4,
@@ -146,8 +164,20 @@ lemma sum_indicator_fourth_le (N : ℕ) (j : LinkIdx N) :
   simp_rw [sum_const_mul_real]
   have hprod : (∑ x : Point N, ∑ ν : Fin 4,
       (if (x, ν) = j then (1 : ℝ) else 0)) ≤ 1 := by
-    rw [← Fintype.sum_prod_type]
-    exact sum_indicator_le_one_of_injective id Function.injective_id j
+    rcases j with ⟨x0, μ0⟩
+    have hinner2 : ∀ x : Point N,
+        (∑ ν : Fin 4, (if (x, ν) = (x0, μ0) then (1 : ℝ) else 0)) =
+          (if x = x0 then (1 : ℝ) else 0) := by
+      intro x
+      by_cases hx : x = x0
+      · subst hx
+        simp
+      · have hne : ∀ ν : Fin 4, (x, ν) ≠ (x0, μ0) := by
+          intro ν hν
+          exact hx (congrArg Prod.fst hν)
+        simp [hne]
+    simp_rw [hinner2]
+    simp
   calc
     4 * (∑ x : Point N, ∑ ν : Fin 4,
         (if (x, ν) = j then (1 : ℝ) else 0)) ≤ 4 * 1 :=
@@ -209,7 +239,6 @@ lemma abs_plaquetteSum_update_le_32 (N : ℕ) (ω : Config N) (j : LinkIdx N)
       ∑ x : Point N, ∑ μ : Fin 4, ∑ ν : Fin 4,
         (term ω1 x μ ν - term ω2 x μ ν) := by
     simp only [plaquetteSum, term, ← Finset.sum_sub_distrib]
-  rw [hsub]
   have htri :
       |∑ x : Point N, ∑ μ : Fin 4, ∑ ν : Fin 4,
           (term ω1 x μ ν - term ω2 x μ ν)|
@@ -254,12 +283,38 @@ lemma abs_plaquetteSum_update_le_32 (N : ℕ) (ω : Config N) (j : LinkIdx N)
           (if (shift x μ, ν) = j then (1 : ℝ) else 0) +
           (if (shift x ν, μ) = j then (1 : ℝ) else 0) +
           (if (x, ν) = j then (1 : ℝ) else 0) := by
-        rcases hhit with h1 | h2 | h3 | h4 <;> simp [h1, h2, h3, h4]
+        rcases hhit with h1 | h2 | h3 | h4
+        · have h2n : 0 ≤ (if (shift x μ, ν) = j then (1 : ℝ) else 0) := by positivity
+          have h3n : 0 ≤ (if (shift x ν, μ) = j then (1 : ℝ) else 0) := by positivity
+          have h4n : 0 ≤ (if (x, ν) = j then (1 : ℝ) else 0) := by positivity
+          rw [if_pos h1]
+          linarith
+        · have h1n : 0 ≤ (if (x, μ) = j then (1 : ℝ) else 0) := by positivity
+          have h3n : 0 ≤ (if (shift x ν, μ) = j then (1 : ℝ) else 0) := by positivity
+          have h4n : 0 ≤ (if (x, ν) = j then (1 : ℝ) else 0) := by positivity
+          rw [if_pos h2]
+          linarith
+        · have h1n : 0 ≤ (if (x, μ) = j then (1 : ℝ) else 0) := by positivity
+          have h2n : 0 ≤ (if (shift x μ, ν) = j then (1 : ℝ) else 0) := by positivity
+          have h4n : 0 ≤ (if (x, ν) = j then (1 : ℝ) else 0) := by positivity
+          rw [if_pos h3]
+          linarith
+        · have h1n : 0 ≤ (if (x, μ) = j then (1 : ℝ) else 0) := by positivity
+          have h2n : 0 ≤ (if (shift x μ, ν) = j then (1 : ℝ) else 0) := by positivity
+          have h3n : 0 ≤ (if (shift x ν, μ) = j then (1 : ℝ) else 0) := by positivity
+          rw [if_pos h4]
+          linarith
       nlinarith
-    · push_neg at hhit
+    · push Not at hhit
       rcases hhit with ⟨h1, h2, h3, h4⟩
       have heq := plaquette_update_eq_of_not_eq ω j g h x μ ν h1 h2 h3 h4
-      simp [term, heq, h1, h2, h3, h4]
+      have heq' : plaquette ω1 x μ ν = plaquette ω2 x μ ν := heq
+      have hzero : term ω1 x μ ν - term ω2 x μ ν = 0 := by
+        dsimp [term]
+        rw [heq']
+        ring
+      rw [hzero]
+      simp [h1, h2, h3, h4]
   have hsumle :
       (∑ x : Point N, ∑ μ : Fin 4, ∑ ν : Fin 4,
           |term ω1 x μ ν - term ω2 x μ ν|)
@@ -290,11 +345,12 @@ lemma abs_plaquetteSum_update_le_32 (N : ℕ) (ω : Config N) (j : LinkIdx N)
             (∑ x : Point N, ∑ μ : Fin 4, ∑ ν : Fin 4,
               (if (x, ν) = j then (1 : ℝ) else 0))) := by
     simp only [Finset.sum_add_distrib, sum_const_mul_real]
-    ring
   calc
     |plaquetteSum ω1 - plaquetteSum ω2|
         ≤ ∑ x : Point N, ∑ μ : Fin 4, ∑ ν : Fin 4,
-            |term ω1 x μ ν - term ω2 x μ ν| := htri
+            |term ω1 x μ ν - term ω2 x μ ν| := by
+          rw [hsub]
+          exact htri
     _ ≤ ∑ x : Point N, ∑ μ : Fin 4, ∑ ν : Fin 4,
           2 * ((if (x, μ) = j then (1 : ℝ) else 0) +
              (if (shift x μ, ν) = j then (1 : ℝ) else 0) +
@@ -517,8 +573,8 @@ theorem su2_boundary_coefficient_bound (N : ℕ) (β : ℝ)
     _ = (β * (2 * boundaryD) / (1 - 12 * β)) * (1 - 12 * β) := by
           rw [div_mul_cancel₀ _ (ne_of_gt hden)]
     _ ≤ β * (2 * boundaryD) / (1 - 12 * β) := by
-          have hx0 : 0 ≤ β * (2 * boundaryD) / (1 - 12 * β) := by
-            positivity
+          have hx0 : 0 ≤ β * (2 * boundaryD) / (1 - 12 * β) :=
+            div_nonneg (mul_nonneg hβ0 (by norm_num [boundaryD])) (le_of_lt hden)
           nlinarith
     _ = ((4 * β) / 4) * (2 * boundaryD) / (1 - 3 * (4 * β)) := by
           have hden4 : (1 - 3 * (4 * β)) ≠ 0 := by linarith
@@ -534,6 +590,7 @@ def SU2BoundaryLarge (N : ℕ) : Prop := 3 ≤ N
 /-- Eight boundary links: one at direction `0`, with base coordinates
 `(i mod 4, i div 4, 0, 0)` for `i : Fin 8`. -/
 def boundaryLink (N : ℕ) (hN : SU2BoundaryLarge N) (i : Fin 8) : LinkIdx N :=
+  have hN3 : 3 ≤ N := hN
   let col : Fin (N + 1) :=
     ⟨i.val % 4, by
       have hmod : i.val % 4 < 4 := Nat.mod_lt _ (by omega)
@@ -638,6 +695,7 @@ theorem su2_boundary_orbit_count (N : ℕ) (β : ℝ) (hN : SU2BoundaryLarge N) 
           boundaryClass p = c)).card : ℝ) * (2 * boundaryD) := by
     simp only [su2BoundaryData]
     rw [Finset.sum_const, nsmul_eq_mul]
+    rfl
   rw [hsum]
   have hbd : 0 ≤ 2 * boundaryD := by norm_num [boundaryD]
   have hle : ((Finset.univ.filter (fun p : Fin 8 × Fin 8 =>
