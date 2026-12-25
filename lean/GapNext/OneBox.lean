@@ -24,10 +24,10 @@ namespace YangMillsGapNext
 def boxSide : ℕ := 1012
 
 /-- Top of the certified base coupling window. -/
-def betaTop : ℝ := 1 / 3
+noncomputable def betaTop : ℝ := 1 / 3
 
 /-- Pressure threshold `x_*`, using `x_* ≥ 1/28684`. -/
-def xStar : ℝ := 1 / 28684
+noncomputable def xStar : ℝ := 1 / 28684
 
 /-- A family `X n b`: pressure of the box of side `T_* · 2^n` at coupling `b`. -/
 abbrev PressureFamily := ℕ → ℝ → ℝ
