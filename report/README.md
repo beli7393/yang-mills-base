@@ -68,6 +68,16 @@ Lemma run [51709652902](https://github.com/beli7393/yang-mills-base/actions/runs
 exit 0 in 11.6 s, 0 `sorry`, 0 `admit`, 0 axioms, 2 Lean files; artifact
 `lean-audit-merged-51709652902`. Details in [gaps-next.md](gaps-next.md).
 
+OneCube gate run [51722013871](https://github.com/beli7393/yang-mills-base/actions/runs/51722013871)
+(`beli7393/yang-mills-base@0bb4600…#lean`) finished `success`: `lake build`
+exit 0 in 10.8 s (8,478 jobs), artifact `lean-audit-merged-51722013871`; scan:
+3 Lean files, 360 lines, **`sorry=1`**, `admit=0`, `axiom decl=0`. It adds
+`lean/GapNext/OneCube.lean` with the exact paper statement `D(n, α)` from
+hexagon:2610.00341v3 §X (Definition 42, Theorems 43/45, §X.G item (D)) and
+12 named sub-lemmas: 11 closed, 1 open (`oneCubeEstimate_of_wilson_tuning`,
+the uniform estimate along the continuum tuning). The old `OneBox` placeholder
+was renamed `OneBoxOneCubeBound`. Details in [gaps-next.md](gaps-next.md).
+
 ## Headline findings
 
 - `mrdouglasny/lgt`: exists; GitHub Actions `lake build` success (run
@@ -89,6 +99,13 @@ exit 0 in 11.6 s, 0 `sorry`, 0 `admit`, 0 axioms, 2 Lean files; artifact
   steps are listed in [lean-audit.md](lean-audit.md).
 - First missing lemma started: `YangMillsGapNext.onebox_pressure_bound` in
   [`lean/GapNext/OneBox.lean`](../lean/GapNext/OneBox.lean) builds in run
-  `51709652902` with 0 `sorry`. It proves only the conditional reduction from
-  `OneCubeEstimate` and `StarBoundOK` to the base-box certificate; the analytic
-  one-cube estimate remains open. See [gaps-next.md](gaps-next.md).
+  `51709652902` with 0 `sorry`; its dominance hypothesis is now named
+  `OneBoxOneCubeBound`. It proves only the conditional reduction from that
+  dominance bound and `StarBoundOK` to the base-box certificate; the analytic
+  one-cube estimate remains open.
+- OneCube gate started: [`lean/GapNext/OneCube.lean`](../lean/GapNext/OneCube.lean)
+  states the paper's `D(n, α)` as `YangMillsGapNext.OneCubeEstimate` and builds
+  in run `51722013871` with **1 `sorry`** (11 of 12 sub-lemmas closed). The
+  open sub-lemma is `oneCubeEstimate_of_wilson_tuning`; the uniform cube
+  estimate along the continuum tuning is still missing. See
+  [gaps-next.md](gaps-next.md).
