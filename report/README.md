@@ -25,14 +25,48 @@ on a runner, installs elan, runs `lake exe cache get` and `lake build`, scans
 `sorry`/`admit`/`axiom`, and uploads the log plus `results.json` and
 `summary.md` as an artifact. No Lean repository is cloned into this project.
 
-The first run on 2026-12-25 (three named repositories, run
+The workflow now takes `owner/repo@commit-or-ref[#subdir][!post-command]` and
+runs one matrix job per target plus a merge job. The first run on 2026-12-25
+(three named repositories, run
 [51700252265](https://github.com/beli7393/yang-mills-base/actions/runs/51700252265))
 finished `success`; artifacts are `lean-audit-51700252265`,
-`lean-audit-51702445128` and `lean-audit-51702445165`. All three named
-repositories compiled: `lgt` (31 files, 0 `sorry`, 0 axioms), `OSreconstruction`
-(855 files, 3 comparator-placeholder `sorry` tokens, 0 axioms) and
-`reflection-positivity` (22 files, 0 `sorry`, 0 axioms). The section J
-repositories were not rebuilt here; their rows cite external CI where it exists.
+`lean-audit-51702445128` and `lean-audit-51702445165`. All three compiled:
+`lgt` (31 files, 0 `sorry`, 0 axioms), `OSreconstruction` (855 files, 3
+comparator-placeholder `sorry` tokens, 0 axioms) and `reflection-positivity`
+(22 files, 0 `sorry`, 0 axioms).
+
+Run [51708564534](https://github.com/beli7393/yang-mills-base/actions/runs/51708564534)
+(2026-12-25, nine targets) ran the three named repositories again, the
+OSreconstruction comparator, and the six section J Lean repositories. Eight
+audit jobs and the merge job concluded `success`; the overall run is `failure`
+only because `guihao0728ster/…` has no Lean project. Results read from the
+artifacts (`lean-audit-job-<n>`, `lean-audit-merged-51708564534`):
+
+- `lgt`: success (120.5 s), 31 files, 0 `sorry`, 0 axioms.
+- `OSreconstruction`: build success (2,032.2 s), 855 files, `sorry=3`
+  (comparator placeholders), 0 axioms. Comparator: **strict mode failed with
+exit 1** because the runner kernel has Landlock ABI v8 and comparator landrun
+  requires v9; the unsandboxed **`--development` fallback passed** (built
+  `Solution`, exported `e_to_r`, `e_to_r_osii`, `r_to_e`, Lean kernel accepted:
+  `Your solution is okay!`; exit 0 in 575.9 s).
+- `reflection-positivity`: success (24.9 s), 22 files, 0 `sorry`, 0 axioms.
+- `umpolungfish/yang-mills-lean4`: success (1,514.2 s), 187 files, `sorry=10`
+  (all in harness files), 0 axioms.
+- `anaxia-research/4Y-M`: success (606.9 s), 107 files, 0 `sorry`, 0 axioms.
+- `ColinBundschu/mass-gap` (`#lean`): success (1,661.8 s), 289 files, 0 `sorry`,
+  0 axioms.
+- `lluiseriksson/THE-ERIKSSON-PROGRAMME`: `lake build` exit 0 in 0.8 s with
+  **0 jobs** (no default target compiled; not a verification of
+  `YangMillsCore`); 4,701 files, `sorry=0`, `axiom_decl=14`.
+- `guihao0728ster/Yang-Mills-Existence-Mass-Gap`: `no_lean_project` (0 `.lean`
+  files).
+- `MathePhysics/4D_Wilson_Loop_RG` (`#LEAN/CoreLean`): **build timeout** after
+  3,600.1 s (exit 124); 6,026 files, `sorry=72`, 0 axioms.
+
+Lemma run [51709652902](https://github.com/beli7393/yang-mills-base/actions/runs/51709652902)
+(`beli7393/yang-mills-base@f20cf2d…#lean`) finished `success`: `lake build`
+exit 0 in 11.6 s, 0 `sorry`, 0 `admit`, 0 axioms, 2 Lean files; artifact
+`lean-audit-merged-51709652902`. Details in [gaps-next.md](gaps-next.md).
 
 ## Headline findings
 
@@ -41,13 +75,20 @@ repositories were not rebuilt here; their rows cite external CI where it exists.
   the strong-coupling lattice mass gap for `U(n)`. Claim in `sources.md` is
   true as stated. Details are in [lean-audit.md](lean-audit.md).
 - `xiyin137/OSreconstruction`: exists; GitHub Actions `lake build` success (runs
-  `51702445165`, `51700252265`); the 3 `sorry` tokens are intentional
-  comparator placeholders in `Challenge.lean`, excluded from the library.
-  Proves Euclidean-to-Wightman reconstruction **from OS axioms that the
-  package does not construct**.
+  `51702445165`, `51700252265`, `51708564534`); the 3 `sorry` tokens are
+  intentional comparator placeholders in `Challenge.lean`, excluded from the
+  library. Proves Euclidean-to-Wightman reconstruction **from OS axioms that
+  the package does not construct**. Comparator in run `51708564534`: strict
+  sandboxed mode failed (Landlock ABI v8 vs required v9); unsandboxed
+  `--development` mode passed with kernel acceptance (`Your solution is okay!`).
 - `mrdouglasny/reflection-positivity`: exists; GitHub Actions `lake build`
   success (runs `51702445128`, `51700252265`); 0 `sorry`; the chessboard
   estimates claimed in `sources.md` are a stub, not proved.
 - Six J-repositories/preprints claim a full proof. None is a complete
   machine-checked 4D continuum proof; the specific defects and first unchecked
   steps are listed in [lean-audit.md](lean-audit.md).
+- First missing lemma started: `YangMillsGapNext.onebox_pressure_bound` in
+  [`lean/GapNext/OneBox.lean`](../lean/GapNext/OneBox.lean) builds in run
+  `51709652902` with 0 `sorry`. It proves only the conditional reduction from
+  `OneCubeEstimate` and `StarBoundOK` to the base-box certificate; the analytic
+  one-cube estimate remains open. See [gaps-next.md](gaps-next.md).

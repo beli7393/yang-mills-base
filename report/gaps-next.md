@@ -25,12 +25,13 @@ tuning, the mass gap is `Δ = t₀⁻¹ log(63/32)`, **given** one pressure boun
 `(P)` on a fixed-size box, uniform in the lattice spacing. The Lean file proves
 the abstract reduction, not `(P)` and not the existence of the continuum limit.
 Repository: <https://github.com/anaxia-research/4Y-M>, commit `3f9d60d`
-(2026-12-24). Static scan: 107 Lean files, 23,597 lines, 0 `sorry`, 0 `admit`,
-0 `axiom` declarations; `axioms.txt` reports 3,076 theorems using only
-`propext`, `Classical.choice`, `Quot.sound`. Claim status: **unchecked for
-local build** (2.38 GB repository; not run through this workflow, only the
-repository's own Actions CI is recorded green on `3f9d60d`); **unrefereed**
-(preprint, no peer review).
+(2026-12-24). Actions scan in run
+[51708564534](https://github.com/beli7393/yang-mills-base/actions/runs/51708564534):
+107 Lean files, 23,490 lines, 0 `sorry`, 0 `admit`, 0 `axiom` declarations;
+`axioms.txt` reports 3,076 theorems using only `propext`, `Classical.choice`,
+`Quot.sound`. Claim status: **build checked** in GitHub Actions run
+`51708564534` (`lake build` exit 0 in 606.9 s); **unrefereed** (preprint, no
+peer review).
 
 **Gaps.**
 - Bound `(P)` is a hypothesis. It is not proved.
@@ -47,6 +48,42 @@ repository's own Actions CI is recorded green on `3f9d60d`); **unrefereed**
 spacing; equivalently prove the one-cube Dobrushin–Shlosman estimate under the
 continuum tuning. This single estimate unlocks the conditional mass-gap theorem
 for every Wightman continuum limit (gap-map pieces 4 and 5).
+
+**Started in this project (2026-12-25).** File
+[`lean/GapNext/OneBox.lean`](../lean/GapNext/OneBox.lean), one lemma:
+
+```lean
+theorem onebox_pressure_bound
+    (X : PressureFamily) (ψ : ℝ → ℝ)
+    (hcube : OneCubeEstimate X ψ) (hstar : StarBoundOK ψ) :
+    BaseBoxCertificate X
+```
+
+Here `PressureFamily := ℕ → ℝ → ℝ`, `betaTop = 1/3`, `xStar = 1/28684`,
+`BaseBoxCertificate X` is `∀ b, 0 ≤ b → b ≤ betaTop → X 0 b ≤ xStar`,
+`OneCubeEstimate X ψ` is `∀ b, 0 ≤ b → b ≤ betaTop → X 0 b ≤ ψ b`, and
+`StarBoundOK ψ` is `∀ b, 0 ≤ b → b ≤ betaTop → ψ b ≤ xStar`. The proof is the
+transitivity step `(hcube b hb0 hb).trans (hstar b hb0 hb)`.
+
+- **Build:** success in GitHub Actions run
+  [51709652902](https://github.com/beli7393/yang-mills-base/actions/runs/51709652902)
+  on remote commit `f20cf2d0f1286e90dbeb2230a5c12969f660a754` (target
+  `beli7393/yang-mills-base@f20cf2d…#lean`): `lake build` exit 0 in 11.6 s
+  (8,477 jobs, cache hit), artifact `lean-audit-merged-51709652902`. Scan:
+  **2 Lean files, 0 `sorry`, 0 `admit`, 0 `axiom` declarations**. The first
+  attempt (run `51708564583`) failed because `betaTop` and `xStar` needed
+  `noncomputable`; that error is fixed and the green run is the later one.
+- **What closed:** the exact conditional reduction from the one-cube estimate
+  and the numeric star bound to the base-box certificate. Only that reduction
+  is machine-checked; the theorem assumes both hypotheses.
+- **What remains:** `OneCubeEstimate X ψ` is not proved for the actual 4D
+  SU(2) lattice pressure, and no specific `ψ` or analytic estimate is
+  constructed. `StarBoundOK ψ` is also a hypothesis here; the numeric
+  `1/28684` inequality lives in Anaxia's `StarCert.lean`, not in this file.
+- **Next missing step:** take Anaxia's `starBound_third` / `certificate_third`
+  (or restate its star bound) as a concrete `ψ` with `StarBoundOK ψ`, then
+  attack the actual analytic input `OneCubeEstimate` (the one-cube
+  Dobrushin–Shlosman estimate uniform along the continuum tuning).
 
 ## 2. OSreconstruction: Euclidean-to-Wightman reconstruction
 
@@ -72,8 +109,13 @@ Static scan: 855 Lean files, 349,419 lines; the only 3 `sorry` tokens are in
 `os-reconstruction/verification/comparator/Challenge.lean`, the comparator's
 intentional placeholder file, excluded from `defaultTargets`. No project axiom
 declarations. Claim status: **checked statically and build checked** in GitHub
-Actions (`lake build` exit 0; see [lean-audit.md](lean-audit.md)); **unchecked
-comparator run**; **unrefereed** (no peer review).
+Actions (`lake build` exit 0; see [lean-audit.md](lean-audit.md)). Comparator
+in run `51708564534`: **strict mode failed with exit 1** at the landrun sandbox
+(Landlock ABI v8 on the runner, v9 required); **development mode** (explicitly
+unsandboxed, `--development`) built `Solution`, exported `e_to_r`, `e_to_r_osii`,
+`r_to_e`, and the Lean default kernel accepted the solution (`Your solution is
+okay!`); combined post command exit 0 in 575.9 s. Strict sandboxed comparator:
+**unchecked**; development comparator: **checked** in Actions; **unrefereed**.
 
 **Gaps.**
 - The forward theorem assumes `OsterwalderSchraderAxioms d` and an
