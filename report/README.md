@@ -28,6 +28,11 @@ Yang–Mills problem is accepted here. The problem is open.**
   model (`n = 2`, coupled two-link Gibbs law) where `UniformAverageStep` and
   `OneCubeEstimate` are proved with `α = 2/3`, `ℓ = 2`; SU(2) comparison table;
   not a proof for SU(2).
+- [su2-setup.md](su2-setup.md) — finite-volume SU(2) Wilson Gibbs setup on a
+  four-dimensional torus with link values in SU(2) (the `Q8` quaternion
+  approximation), finite partition function, conditional link kernels, the
+  deterministic class-budget step, and the strong-coupling implication; the
+  uniform bound for the actual SU(2) measure stays open.
 
 ## Builds off the cloud project
 
@@ -145,6 +150,17 @@ unchanged. Earlier restricted-model runs `51730663056`, `51731201503`,
 lemma; commits `a1e7a56` through `dc74f4f` fixed them. Details in
 [gaps-next.md](gaps-next.md).
 
+SU(2) setup run [51734869156](https://github.com/beli7393/yang-mills-base/actions/runs/51734869156)
+(`beli7393/yang-mills-base@429e476…#lean`) finished `success`: `lake build`
+exit 0 in 21.2 s, artifact `lean-audit-merged-51734869156`; scan: 6 Lean
+files, 1031 lines, **`sorry=0`**, `admit=0`, `axiom decl=0`. It adds
+[`report/su2-setup.md`](su2-setup.md) and
+`lean/GapNext/SU2Setup.lean`: finite-volume SU(2) Wilson weight and partition
+function, single-link conditional kernels, deterministic budget-to-class-sum
+step, and strong-coupling implication. The first SU2 run `51734343475` failed
+on proof-script details; `429e476` fixed them. Details in
+[gaps-next.md](gaps-next.md).
+
 ## Headline findings
 
 - `mrdouglasny/lgt`: exists; GitHub Actions `lake build` success (run
@@ -180,7 +196,11 @@ lemma; commits `a1e7a56` through `dc74f4f` fixed them. Details in
   [`report/resampling-gap.md`](resampling-gap.md). A concrete finite
   restricted model now proves `UniformAverageStep` and `OneCubeEstimate` with
   explicit `α = 2/3`, `ℓ = 2` in run `51732661767` (`sorry=0`); it is not
-  SU(2) Yang–Mills, and `hU` for SU(2) stays open. The paper leaves the
+  SU(2) Yang–Mills, and `hU` for SU(2) stays open. A finite-volume SU(2)
+  Wilson setup now builds in run `51734869156` (`sorry=0`) with a finite
+  partition function, conditional link kernels, and the deterministic and
+  strong-coupling algebraic steps; the uniform bound for the actual SU(2)
+  measure is still open. The paper leaves the
   uniform bound open; the review is in
   [`report/uniform-bound-review.md`](uniform-bound-review.md). See
   [gaps-next.md](gaps-next.md).
