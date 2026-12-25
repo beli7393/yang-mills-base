@@ -144,7 +144,7 @@ defines `physicalGap α ℓ = log(1/α)/(2ℓ)`, `alphaStar c0 n =
 c0/(1−12c0)(20/n−8/n²)`, `alphaStarSU2 βW n = βW/(1−3βW)(5/n−2/n²)`, and
 `IsWilsonTuning F` (`β k = βW k/4`, `βW k ≥ 0`).
 
-**Sub-lemmas (12 named).** 11 closed; 1 open.
+**Sub-lemmas (12 named).** 11 closed; 1 conditional on the explicit `hU`.
 
 | # | Name in `OneCube.lean` | Status |
 |---:|---|---|
@@ -159,24 +159,26 @@ c0/(1−12c0)(20/n−8/n²)`, `alphaStarSU2 βW n = βW/(1−3βW)(5/n−2/n²)`
 | 9 | `oneCubeEstimate_of_uniform_bounds` | closed |
 | 10 | `oneCubeEstimate_class_bound` | closed |
 | 11 | `strong_coupling_DSh` | closed, conditional on an unformalized single-link coefficient bound and orbit count |
-| 12 | `oneCubeEstimate_of_wilson_tuning` | **closed reduction from one `sorry`; not closed**; `sorry` in `exists_jointResamplingPlan_of_wilson_tuning` |
+| 12 | `oneCubeEstimate_of_wilson_tuning` | **conditional theorem proved, no `sorry`**; old `IsWilsonTuning`-only step is false (`blowupTuning`) |
 
-**Route B — joint transverse-link resampling plan (2026-12-25).** Sub-lemma 12
-now uses two named objects in `OneCube.lean`:
-`JointResamplingPlan F` supplies a per-link budget `budget k j ≥ 0` and the
-pointwise resampling conclusion `C_{V,j} ≤ budget k j` at every scale;
-`UniformAverageStep F P` requires fixed `α < 1`, `ℓ > 0` with
-`n_k a_k ≤ ℓ` and every class-budget sum at most `α * Ntrans (n k)` at every
-scale. The deterministic part is proved as `classInfluence_le_budget_sum`
-(budget domination gives the class sum) and
-`oneCubeEstimate_of_joint_resampling` (plan plus uniform step gives
-`OneCubeEstimate`). `oneCubeEstimate_of_wilson_tuning` derives from the one
-remaining `sorry` in `exists_jointResamplingPlan_of_wilson_tuning (F) (hW)`:
-exactly the joint task to produce `P` and its uniform step from
-`IsWilsonTuning F`. **Verdict: unclear/open.** The statement and reduction are
-kernel-checked; the plan constructor and the uniform estimate are not proved.
-Evidence: the exact joint is one `sorry` at line 344; the build is green with
-`sorry=1` (run `51726722739`, 4 files, 468 lines). Sub-lemma 11 still assumes
+**Route B — joint transverse-link resampling gap attacked (2026-12-25).**
+Report [`report/resampling-gap.md`](resampling-gap.md) records the field audit.
+In `OneCube.lean`, `canonicalJointResamplingPlan F` sets `budget k j = C_{V,j}`
+and proves every plan field (`budget_nonneg`, `resampling_bound`) with no joint
+law. `oneCubeEstimate_iff_exists_uniformAverageStep F` proves
+`OneCubeEstimate F ↔ ∃ P, UniformAverageStep F P`. So all content is the
+uniform average: fixed `α < 1` and `ℓ > 0`, class sums at most `α Ntrans`,
+and `n_k a_k ≤ ℓ`. The old general statement from `IsWilsonTuning F` alone is
+**false**: `blowupTuning` has `a k = 1/(k+1)`, `β k = k`, `n k = 2(k+1)²`,
+`IsWilsonTuning blowupTuning` holds, but `n_k a_k = 2(k+1) → ∞`, so
+`blowupTuning_no_scale_bound`, `blowupTuning_not_OneCubeEstimate`, and
+`blowupTuning_not_exists_uniformAverageStep` hold. The former general theorem
+is refuted by `not_forall_exists_jointResamplingPlan_of_wilson_tuning`.
+`oneCubeEstimate_of_wilson_tuning (F) (hW) (hU)` is now proved with no
+`sorry`, where `hU : ∃ P, UniformAverageStep F P` is the explicit missing
+analytic input. **Verdict: the old general step fails; conditional reduction
+holds.** Evidence: the build is green with `sorry=0` (run `51729250910`, 4
+files, 577 lines). Sub-lemma 11 still assumes
 `C_{V,j} ≤ (β_W/4) b_j/(1−3β_W)` and `∑_{j∈c\V} b_j ≤ 10m³−2m²`; those
 hypotheses are not proved here for the Wilson measure.
 
@@ -197,7 +199,7 @@ constant. Earlier build attempts `51725686399` and `51726139473` failed at the
 `ForestGauge` toy lemma; `9ac756e` fixed it.
 
 **Former explicit-constant version (kept as helper only).** `scaleConstant` and
-`DSh_mono` remain defined in `OneCube.lean`; the previous assumption of
+`DSh_mono` remain defined in `OneCube.lean`; the earlier assumption of
 `DSh (F.data k) (scaleConstant ...)` at every scale is no longer the final
 sub-lemma 12 statement.
 
@@ -214,27 +216,29 @@ conditional-law bounds cannot give it along the tuning (Prop. 77, p. 41); and
 scale control needs `n_k a_k ≤ ℓ` and a lower bound growing like
 `(b/log b)^{1/4}` (p. 40). This is an open risk, not a completed step.
 
-- **Build (final green run):** [51726722739](https://github.com/beli7393/yang-mills-base/actions/runs/51726722739)
-on remote commit `9ac756e5474fe4332d583e32bac3fbfcbd9a1972`, target
-`beli7393/yang-mills-base@9ac756e…#lean`: `lake build` exit 0 in 17.4 s
-(8,478 jobs, cache hit), artifact `lean-audit-merged-51726722739`. Scan:
-**4 Lean files, 468 lines, `sorry=1`, `admit=0`, `axiom decl=0`**. The one
-`sorry` is in `exists_jointResamplingPlan_of_wilson_tuning`; there is also one
-unused variable warning (`hc0` at `OneCube.lean:164`). Run `51723986045`
-(`1417fc3…`, 3 files, 388 lines) was the earlier explicit-constant build;
-runs `51725686399` and `51726139473` failed at the new toy lemma before the
-fix. The build does not make the open estimate true.
+- **Build (final green run):** [51729250910](https://github.com/beli7393/yang-mills-base/actions/runs/51729250910)
+on remote commit `602d53b01c8b092b0af11ec1053fd05a8298d6fe`, target
+`beli7393/yang-mills-base@602d53b…#lean`: `lake build` exit 0 in 15.3 s
+(8,478 jobs, cache hit), artifact `lean-audit-merged-51729250910`. Scan:
+**4 Lean files, 577 lines, `sorry=0`, `admit=0`, `axiom decl=0`**. Runs
+`51728080070` and `51728626859` failed in the new `blowupTuning` lemmas; commits
+`9daa4f3` and `602d53b` fixed the field expression and removed two redundant
+tactics. Run `51726722739` (`9ac756e…`, 4 files, 468 lines) had `sorry=1` at
+the old `exists_jointResamplingPlan_of_wilson_tuning`. Zero `sorry` does not
+prove the missing uniform average; that analytic input is the explicit
+hypothesis `hU`.
 
 **Next missing steps in order.**
 1. Formalize the SU(2) Wilson Gibbs specification and prove the single-link
    influence bound `C_{V,j} ≤ (β_W/4) b_j/(1−3β_W)` and the orbit count
    `∑_{j∈c\V} b_j ≤ 10m³−2m²`, to discharge the hypotheses of
    `strong_coupling_DSh` and obtain `D(n, α̂_n)` at strong coupling.
-2. Discharge the one `sorry` in
-   `exists_jointResamplingPlan_of_wilson_tuning`: prove a uniform average of
-   `C_{V,j}` using joint transverse-link resampling inside the cube (p. 41),
-   or show failure in the actual SU(2) forest gauge and move to block-averaged
-   variables (p. 34). The small-lattice Route A test already fails for the
+2. Supply the explicit hypothesis `hU : ∃ P, UniformAverageStep F P` for the
+   actual SU(2) Wilson tuning: build the joint transverse-link coupling inside
+   the cube (p. 41) and prove the uniform class average with fixed `α < 1` and
+   `n_k a_k ≤ ℓ`, or show failure in the actual SU(2) forest gauge and move to
+   block-averaged variables (p. 34). The old step from `IsWilsonTuning` alone
+   is false (`blowupTuning`); the small-lattice Route A test also fails for the
    massless Gaussian model at `t = 0`; the actual SU(2) case is open.
 3. Formalize the transfer-matrix spectral gap `log(1/α)/(2n)` (Theorem 43)
    and the continuum physical gap `m_* = log(1/α)/(2ℓ)` (Theorem 45), then
