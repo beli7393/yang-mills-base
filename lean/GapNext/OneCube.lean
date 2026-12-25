@@ -280,14 +280,42 @@ theorem strong_coupling_DSh {βW : ℝ} (hβ0 : 0 ≤ βW) (hβ3 : 3 * βW < 1)
     ring
   rwa [hαeq] at hcb
 
-/-- **Sub-lemma 12 (the open gate `(D)`).** The one-cube estimate for a Wilson
-continuum tuning of SU(2). This is the statement left open in
-`hexagon:2610.00341v3`, Section X.G, p. 34; the proof needs a uniform bound on
-the Dobrushin--Shlosman coefficient `K_c` along `β = β(a) → ∞` with a fixed
-`α < 1` and `n a ≤ ℓ`. -/
+/-- The explicit scale constant of Proposition 68 for a Wilson tuning:
+`A_k = alphaStarSU2 (βW k) (n k)`. It depends on the coupling `βW k` and the
+cube side `n k`, so it is not uniform in `k` by itself. -/
+noncomputable def scaleConstant (βW : ℕ → ℝ) (n : ℕ → ℕ) (k : ℕ) : ℝ :=
+  alphaStarSU2 (βW k) (n k)
+
+/-- Monotonicity of the cube condition in its constant. -/
+lemma DSh_mono {n : ℕ} (D : CubeData n) {α β : ℝ} (hαβ : α ≤ β)
+    (hD : DSh D α) : DSh D β := by
+  intro c
+  refine (hD c).trans ?_
+  exact mul_le_mul_of_nonneg_right hαβ (by unfold Ntrans; positivity)
+
+/-- **Sub-lemma 12 (weaker explicit-constant version).** For a Wilson tuning,
+assume at every scale `k` the bound `D(n_k, A_k)` holds with the explicit
+constant `A_k = scaleConstant (choose hW) F.n k` (supplied by
+`strong_coupling_DSh` where its hypotheses hold). Then `OneCubeEstimate`
+follows from one uniform step: fixed `α < 1` and `ℓ > 0` with `A_k ≤ α` and
+`n_k a_k ≤ ℓ` for all `k`.
+
+The proof needs a uniform bound on the Dobrushin--Shlosman coefficient `K_c`
+along `β = β(a) → ∞` with a fixed `α < 1` and `n a ≤ ℓ`; the paper leaves this
+open (`hexagon:2610.00341v3`, Section X.G item (D), p. 34). It is not proved
+by the strong-coupling formula of Proposition 68. -/
 theorem oneCubeEstimate_of_wilson_tuning (F : TuningFamily)
-    (hW : IsWilsonTuning F) :
+    (hW : IsWilsonTuning F)
+    (hScale : ∀ k : ℕ, DSh (F.data k)
+      (scaleConstant (Classical.choose hW) F.n k)) :
     OneCubeEstimate F := by
-  sorry
+  have hUniform : ∃ α ℓ : ℝ, 0 < α ∧ α < 1 ∧ 0 < ℓ ∧
+      ∀ k : ℕ, scaleConstant (Classical.choose hW) F.n k ≤ α ∧
+        (F.n k : ℝ) * F.a k ≤ ℓ := by
+    sorry
+  rcases hUniform with ⟨α, ℓ, hα0, hα1, hℓ, h⟩
+  exact oneCubeEstimate_of_uniform_bounds F α ℓ hα0 hα1 hℓ
+    (fun k => DSh_mono (F.data k) (h k).1 (hScale k))
+    (fun k => (h k).2)
 
 end YangMillsGapNext
