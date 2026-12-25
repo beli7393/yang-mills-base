@@ -413,7 +413,6 @@ theorem blowupTuning_isWilson : IsWilsonTuning blowupTuning := by
   refine ⟨fun k => 4 * (k : ℝ), ?_, ?_⟩
   · intro k
     simp [blowupTuning]
-    ring
   · intro k
     positivity
 
@@ -427,7 +426,6 @@ theorem blowupTuning_no_scale_bound :
       2 * ((K : ℝ) + 1) := by
     simp [blowupTuning]
     field_simp
-    ring
   have hb : (blowupTuning.n K : ℝ) * blowupTuning.a K ≤ ℓ := hbound K
   rw [hprod] at hb
   linarith
