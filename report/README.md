@@ -24,6 +24,10 @@ Yang–Mills problem is accepted here. The problem is open.**
   joint-resampling gap: plan fields are vacuous, `IsWilsonTuning` alone is
   refuted by `blowupTuning`, and the conditional theorem is proved with no
   `sorry`.
+- [restricted-model.md](restricted-model.md) — concrete finite restricted
+  model (`n = 2`, coupled two-link Gibbs law) where `UniformAverageStep` and
+  `OneCubeEstimate` are proved with `α = 2/3`, `ℓ = 2`; SU(2) comparison table;
+  not a proof for SU(2).
 
 ## Builds off the cloud project
 
@@ -128,6 +132,19 @@ is now conditional on `hU : ∃ P, UniformAverageStep F P` and has no `sorry`.
 Earlier runs `51728080070` and `51728626859` failed in the new toy lemmas;
 `9daa4f3` and `602d53b` fixed them. Details in [gaps-next.md](gaps-next.md).
 
+Restricted-model run [51732661767](https://github.com/beli7393/yang-mills-base/actions/runs/51732661767)
+(`beli7393/yang-mills-base@dc74f4f…#lean`) finished `success`: `lake build`
+exit 0 in 16.2 s (8,478 jobs), artifact `lean-audit-merged-51732661767`; scan:
+5 Lean files, 731 lines, **`sorry=0`**, `admit=0`, `axiom decl=0`. It adds
+[`report/restricted-model.md`](restricted-model.md) and
+`lean/GapNext/RestrictedModel.lean`: fixed `n = 2`, coupled two-link Gibbs law
+with weights `(2, 1)`, proved `UniformAverageStep` and `OneCubeEstimate` with
+`α = 2/3`, `ℓ = 2`. The `blowupTuning` refutation and conditional theorem stay
+unchanged. Earlier restricted-model runs `51730663056`, `51731201503`,
+`51731681923`, and `51732168549` failed in proof-script lines of the new
+lemma; commits `a1e7a56` through `dc74f4f` fixed them. Details in
+[gaps-next.md](gaps-next.md).
+
 ## Headline findings
 
 - `mrdouglasny/lgt`: exists; GitHub Actions `lake build` success (run
@@ -160,7 +177,10 @@ Earlier runs `51728080070` and `51728626859` failed in the new toy lemmas;
   proves the plan fields and reduction, refutes the old `IsWilsonTuning`-only
   step with `blowupTuning`, and leaves the uniform average as the explicit
   hypothesis `hU` of `oneCubeEstimate_of_wilson_tuning`; see
-  [`report/resampling-gap.md`](resampling-gap.md). The paper leaves the uniform
-  bound open; the review is in
+  [`report/resampling-gap.md`](resampling-gap.md). A concrete finite
+  restricted model now proves `UniformAverageStep` and `OneCubeEstimate` with
+  explicit `α = 2/3`, `ℓ = 2` in run `51732661767` (`sorry=0`); it is not
+  SU(2) Yang–Mills, and `hU` for SU(2) stays open. The paper leaves the
+  uniform bound open; the review is in
   [`report/uniform-bound-review.md`](uniform-bound-review.md). See
   [gaps-next.md](gaps-next.md).
