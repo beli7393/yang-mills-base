@@ -21,6 +21,7 @@ the influence coefficients `C_{V,j}`, the 64 residue classes, and
 namespace YangMillsGapNext
 
 open Real
+open scoped BigOperators
 
 /-- `N_n = (n/2)^4`, the number of translates of the cube `V` that contain a
 given active link (`hexagon:2610.00341v3`, Section X.A, after Definition 42). -/
@@ -128,7 +129,7 @@ lemma alphaStar_pos {c0 : ℝ} {n : ℕ} (hc0 : 0 < c0)
   have hden : 0 < 1 - 12 * c0 := by linarith
   have hnpos : 0 < (n : ℝ) := by exact_mod_cast hn
   have hbracket : 0 < 20 / (n : ℝ) - 8 / (n : ℝ) ^ 2 := by
-    have hnum : 0 < 20 * (n : ℝ) - 8 := by nlinarith
+    have hnum : 0 < 20 * (n : ℝ) - 8 := by nlinarith [hnpos]
     have heq : 20 / (n : ℝ) - 8 / (n : ℝ) ^ 2 =
         (20 * (n : ℝ) - 8) / (n : ℝ) ^ 2 := by
       field_simp
@@ -152,7 +153,6 @@ lemma alphaStarSU2_lt_one {βW : ℝ} {n : ℕ}
   have heq : βW / (1 - 3 * βW) * (5 / (n : ℝ) - 2 / (n : ℝ) ^ 2) =
       (βW * (5 * (n : ℝ) - 2)) / ((1 - 3 * βW) * (n : ℝ) ^ 2) := by
     field_simp
-    ring
   rw [heq, div_lt_one (mul_pos hden (pow_pos hnpos 2))]
   nlinarith [h2]
 
@@ -171,7 +171,7 @@ lemma class_bound_of_coefficient_bound {n : ℕ} (hn : 0 < n) (D : CubeData n)
   have hnpos : 0 < (n : ℝ) := by exact_mod_cast hn
   have hnne : (n : ℝ) ≠ 0 := ne_of_gt hnpos
   field_simp
-  ring
+  ring_nf
 
 /-- Sub-lemma 7: the physical gap `m_* = log(1/α)/(2ℓ)` is positive. -/
 lemma physicalGap_pos {α ℓ : ℝ} (hα0 : 0 < α) (hα1 : α < 1)
@@ -199,7 +199,6 @@ lemma physicalGap_le_latticeGap_div {α ℓ a : ℝ} {n : ℕ}
   have hna_eq : (Real.log (1 / α) / (2 * (n : ℝ))) / a =
       Real.log (1 / α) / (2 * ((n : ℝ) * a)) := by
     field_simp
-    ring
   rw [hna_eq]
   have hden1 : 0 < 2 * ℓ := by positivity
   have hden2 : 0 < 2 * ((n : ℝ) * a) := by positivity
@@ -226,7 +225,7 @@ theorem oneCubeEstimate_class_bound {F : TuningFamily} (hE : OneCubeEstimate F) 
 /-- Sub-lemma 11: the conditional strong-coupling statement of Proposition 68.
 If the boundary coefficients obey the single-link bound
 `C_{V,j} ≤ (β_W/4) b_j/(1 - 3 β_W)` and `∑_{j∈c\V} b_j ≤ 10m³ - 2m²`, then
-`D(n, α̂_n)` holds with `α̂_n = alphaStarSU2 β_W n`. -/
+`D(n, α̂_n)` holds with `α̂_n = alphaStarSU2 βW n`. -/
 theorem strong_coupling_DSh {βW : ℝ} (hβ0 : 0 ≤ βW) (hβ3 : 3 * βW < 1)
     {n : ℕ} (hn : 0 < n) (D : CubeData n) (b : D.Link → ℝ)
     (hC : ∀ j ∈ D.out, D.C j ≤ (βW / 4) * b j / (1 - 3 * βW))
@@ -274,7 +273,6 @@ theorem strong_coupling_DSh {βW : ℝ} (hβ0 : 0 ≤ βW) (hβ3 : 3 * βW < 1)
   have hαeq : alphaStar (βW / 4) n = alphaStarSU2 βW n := by
     unfold alphaStar alphaStarSU2
     field_simp
-    ring
   rwa [hαeq] at hcb
 
 /-- **Sub-lemma 12 (the open gate `(D)`).** The one-cube estimate for a Wilson
