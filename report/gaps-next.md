@@ -235,14 +235,41 @@ ratio `≤ 1 + 2βD(N)`, and `|condFlipMean| ≤ 2βD(N)`. The orbit count is th
 named missing hypothesis `SU2OrbitCountBound N β`; `su2_strong_coupling_conditional`
 proves `DSh (su2CubeData N β) (alphaStarSU2 (4β) (N+1))` from `SU2SmallBeta`
 and `SU2OrbitCountBound`. The current `su2CubeData` puts all torus links in
-one class, so it does not discharge the orbit count; a boundary-only cube
-datum with 64 classes is still needed. **Build:** success in run
+one class, so it does not discharge the orbit count. **Build:** success in run
 [51737411459](https://github.com/beli7393/yang-mills-base/actions/runs/51737411459)
 on commit `a0b7d29…`: `lake build` exit 0 in 25.5 s, **7 Lean files, 1391
 lines, `sorry=0`, `admit=0`, `axiom decl=0`**. Earlier runs `51736395095` and
 `51736896797` failed in proof-script lines; `2039e1c` and `a0b7d29` fixed them.
-**Verdict:** the coefficient hypothesis is proved at strong coupling; a uniform
-`K_c ≤ α N_n` for all `k` and the weak-coupling side remain open; no Clay claim.
+**Verdict:** the coefficient hypothesis is proved at strong coupling; the
+orbit count on the old one-class datum is not proved (and is false there); a
+uniform `K_c ≤ α N_n` for all `k` and the weak-coupling side remain open; no
+Clay claim.
+
+**SU(2) boundary datum and proved orbit count (2026-12-25).** Report
+[`report/su2-strong.md`](su2-strong.md) and Lean file
+[`lean/GapNext/SU2Boundary.lean`](../lean/GapNext/SU2Boundary.lean). The new
+datum `su2BoundaryData N β hN` has `Link := Fin 8 × Fin 8` (eight boundary
+links times eight `Q8` values), `classOf := boundaryClass : Fin 8 × Fin 8 →
+Fin 64`, `out := Finset.univ`, `cube := ∅`; interior links are summed out.
+It proves the sharp one-link change bound `boundaryD = 32`, weight
+`2 * boundaryD = 64`, and `su2_boundary_orbit_count`: for every one of the
+64 classes, the class sum is `≤ 10m³ − 2m²` with `m = (N+1)/2`, for
+`SU2BoundaryLarge N := 3 ≤ N`. At `N = 2` this fails exactly: target `117/4`,
+weight `64`, shortfall `139/4` (`su2_boundary_orbit_target_at_two`,
+`su2_boundary_orbit_shortfall_at_two`, `su2_boundary_orbit_fails_at_two`).
+The restated theorem `su2_boundary_strong_coupling` proves
+`DSh (su2BoundaryData N β hN) (alphaStarSU2 (4β) (N+1))` from
+`SU2SmallBeta N β` and `SU2BoundaryLarge N` alone, with no orbit-count
+hypothesis. **Build:** success in run
+[51742711783](https://github.com/beli7393/yang-mills-base/actions/runs/51742711783)
+on commit `4675628…`: `lake build` exit 0 in 27.9 s, **8 Lean files, 2142
+lines, `sorry=0`, `admit=0`, `axiom decl=0`**. Earlier runs `51739043853`,
+`51739648963`, `51740316053`, `51741123253`, and `51741926512` failed in
+proof-script lines; `eac42be`, `1338197`, `ef2cae3`, `2a0d5a5`, and `4675628`
+fixed them. **Verdict:** at strong coupling, the boundary datum has both the
+coefficient bound and the orbit count, so `DSh` follows from `SU2SmallBeta`
+and `N ≥ 3` alone. Uniform-in-`k`, weak coupling, and the full Haar SU(2)
+measure remain open; no Clay claim.
 
 **Route A — forest/axial gauge failure test (2026-12-25).** Report
 [`report/forest-gauge.md`](forest-gauge.md) and Lean file
@@ -291,11 +318,12 @@ prove the missing uniform average; that analytic input is the explicit
 hypothesis `hU`.
 
 **Next missing steps in order.**
-1. Build a boundary-only SU(2) cube datum with 64 residue classes and prove
-   the orbit count `∑_{j∈c\V} 2D(N) ≤ 10m³−2m²` (`SU2OrbitCountBound`); the
-   single-link influence bound `C_{V,j} ≤ (β_W/4) b_j/(1−3β_W)` is now proved
-   in the explicit small-`β` region `0 ≤ β ∧ β * 32(N+1)^4 ≤ 1/2` in
-   `SU2Strong.lean`. Then extend the argument beyond strong coupling.
+1. Extend the boundary datum argument beyond strong coupling. The boundary
+   datum with 64 classes is built in `SU2Boundary.lean`; the orbit count
+   `∑ 64 ≤ 10m³−2m²` is proved for `N ≥ 3` (`N = 2` fails with shortfall
+   `139/4`), and `DSh` follows from `SU2SmallBeta` and `SU2BoundaryLarge`
+   alone. The next step is to remove the small-`β` restriction and handle the
+   full Haar SU(2) measure.
 2. Supply the explicit hypothesis `hU : ∃ P, UniformAverageStep F P` for the
    actual SU(2) Wilson tuning: build the joint transverse-link coupling inside
    the cube (p. 41) and prove the uniform class average with fixed `α < 1` and
