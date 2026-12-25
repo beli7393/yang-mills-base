@@ -314,8 +314,7 @@ theorem su2_coefficient_bound_small_beta (N : ℕ) (β : ℝ)
     |condFlipMean N β j| ≤ 2 * (β * strongD N) := hcoef
     _ = β * (2 * strongD N) := by ring
     _ = (β * (2 * strongD N) / (1 - 12 * β)) * (1 - 12 * β) := by
-          field_simp [hden.ne']
-          ring
+          rw [div_mul_cancel₀ _ (ne_of_gt hden)]
     _ ≤ β * (2 * strongD N) / (1 - 12 * β) := by
           have hx0 : 0 ≤ β * (2 * strongD N) / (1 - 12 * β) := by
             positivity
