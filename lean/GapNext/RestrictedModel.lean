@@ -114,15 +114,14 @@ lemma restricted_class_sum_le (c : Fin 64) :
     have hsum : (∑ j ∈ ({0, 1} : Finset (Fin 2)), restrictedCube.C j) =
         restrictedCube.C 0 + restrictedCube.C 1 := by
       simp
+      ring
     rw [hsum]
     norm_num [restrictedCube, pairInfluence, Ntrans]
-    ring
   · have hf : restrictedCube.out.filter
         (fun j => restrictedCube.classOf j = c) = ∅ := by
       simp [restrictedCube, hc]
     rw [hf]
     simp [Ntrans]
-    norm_num
 
 /-- **The restricted model gives `UniformAverageStep` with explicit constants
 `α = 2/3` and `ℓ = 2`.** The plan is the canonical plan; the two boundary
