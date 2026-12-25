@@ -37,7 +37,8 @@ theorem forestToy_fails_DSh {α : ℝ} (hα : α < 1) : ¬ DSh forestToyData α 
 obstruction is exactly the strict constant `α < 1`. -/
 theorem forestToy_holds_at_one : DSh forestToyData 1 := by
   intro c
-  have h0 : (1 : ℝ) ≤ 1 := le_rfl
-  simpa [CubeData.classInfluence, forestToyData, Ntrans] using h0
+  by_cases hc : (0 : Fin 64) = c
+  · simp [CubeData.classInfluence, forestToyData, Ntrans, hc]
+  · simp [CubeData.classInfluence, forestToyData, Ntrans, hc]
 
 end YangMillsGapNext
