@@ -159,32 +159,52 @@ c0/(1−12c0)(20/n−8/n²)`, `alphaStarSU2 βW n = βW/(1−3βW)(5/n−2/n²)`
 | 9 | `oneCubeEstimate_of_uniform_bounds` | closed |
 | 10 | `oneCubeEstimate_class_bound` | closed |
 | 11 | `strong_coupling_DSh` | closed, conditional on an unformalized single-link coefficient bound and orbit count |
-| 12 | `oneCubeEstimate_of_wilson_tuning` | **not closed**; explicit `sorry` |
+| 12 | `oneCubeEstimate_of_wilson_tuning` | **weaker explicit-constant version; not closed**; one `sorry` at the uniform step |
 
-Sub-lemma 12 needs a uniform bound on the Dobrushin–Shlosman class sums
-`K_c = ∑_{j∈c\V} C_{V,j}` along `β = β(a) → ∞` with fixed `α < 1` and
-`n a ≤ ℓ`. Sub-lemma 11 assumes `C_{V,j} ≤ (β_W/4) b_j/(1−3β_W)` and
+**Weaker explicit-constant version (2026-12-25).** Sub-lemma 12 no longer claims
+the full paper estimate from `IsWilsonTuning`. It defines
+`scaleConstant βW n k = alphaStarSU2 (βW k) (n k)` and assumes at each scale
+`DSh (F.data k) (scaleConstant (choose hW) F.n k)`. It then proves the
+reduction to `OneCubeEstimate` except for one `sorry` at the exact uniform
+step: produce fixed `α < 1` and `ℓ > 0` with
+`scaleConstant (choose hW) F.n k ≤ α` and `n_k a_k ≤ ℓ` for every `k`.
+`DSh_mono` (monotonicity of `DSh` in its constant) is proved. Sub-lemma 11
+still assumes `C_{V,j} ≤ (β_W/4) b_j/(1−3β_W)` and
 `∑_{j∈c\V} b_j ≤ 10m³−2m²`; those hypotheses are not proved here for the
 Wilson measure.
 
-- **Build (final green run):** [51722013871](https://github.com/beli7393/yang-mills-base/actions/runs/51722013871)
-on remote commit `0bb4600bc4da56940b3951c8758116cfc76b3e0d`, target
-`beli7393/yang-mills-base@0bb4600…#lean`: `lake build` exit 0 in 10.8 s
-(8,478 jobs, cache hit), artifact `lean-audit-merged-51722013871`. Scan:
-**3 Lean files, 360 lines, `sorry=1`, `admit=0`, `axiom decl=0`**. The one
-`sorry` is `oneCubeEstimate_of_wilson_tuning`; there is also one unused
-variable warning (`hc0`). Earlier runs on the same file failed on notation
-and arithmetic tactic errors (and one namespace clash with the old `OneBox`
-placeholder); those are fixed. The build does not make the open estimate true.
+**Open risk — uniform-bound review (2026-12-25).** Fresh-eyes review in
+[`report/uniform-bound-review.md`](uniform-bound-review.md) (24 lines). The
+paper's Theorems 43 and 45 are explicit in the fixed constants `α, ℓ`
+(pp. 21–22). The paper does not close them along the tuning: §X.G p. 34 states
+`(D)` as unproved, Proposition 68 p. 36 is strong-coupling only, and p. 37
+says it does not extend the range. Risks: `(D)` can fail in the forest/axial
+gauge if gauge-fixed links fluctuate on all scales (Remark 63 p. 34; the
+Gaussian `t=0` case has `α_n=1`, pp. 34–35); `(D)` forces gauge-fixed disorder
+at a fixed physical scale that is not proved (pp. 37, 40); single-line
+conditional-law bounds cannot give it along the tuning (Prop. 77, p. 41); and
+scale control needs `n_k a_k ≤ ℓ` and a lower bound growing like
+`(b/log b)^{1/4}` (p. 40). This is an open risk, not a completed step.
+
+- **Build (final green run):** [51723986045](https://github.com/beli7393/yang-mills-base/actions/runs/51723986045)
+on remote commit `1417fc39b59e6e6644f4a04a558ccf031babc0ce`, target
+`beli7393/yang-mills-base@1417fc3…#lean`: `lake build` exit 0 in 13.7 s
+(8,478 jobs, cache hit), artifact `lean-audit-merged-51723986045`. Scan:
+**3 Lean files, 388 lines, `sorry=1`, `admit=0`, `axiom decl=0`**. The one
+`sorry` is at the uniform step inside `oneCubeEstimate_of_wilson_tuning`;
+there is also one unused variable warning (`hc0`). The earlier run
+`51722013871` (`0bb4600…`, 360 lines) built the previous stronger statement.
+The build does not make the open estimate true.
 
 **Next missing steps in order.**
 1. Formalize the SU(2) Wilson Gibbs specification and prove the single-link
    influence bound `C_{V,j} ≤ (β_W/4) b_j/(1−3β_W)` and the orbit count
    `∑_{j∈c\V} b_j ≤ 10m³−2m²`, to discharge the hypotheses of
    `strong_coupling_DSh` and obtain `D(n, α̂_n)` at strong coupling.
-2. Prove the uniform cube estimate `D(n_k, α)` along the continuum tuning
-   `β = β(a) → ∞`, with fixed `α < 1` and `n_k a_k ≤ ℓ`. This is the open
-   `sorry`; it is equivalent to the missing analytic input for the mass gap.
+2. Test the uniform step: prove a uniform average of `C_{V,j}` using joint
+   transverse-link resampling inside the cube (p. 41), or show failure in the
+   forest gauge and move to block-averaged variables (p. 34). This must supply
+   fixed `α < 1`, `ℓ > 0` with `A_k ≤ α` and `n_k a_k ≤ ℓ` for every `k`.
 3. Formalize the transfer-matrix spectral gap `log(1/α)/(2n)` (Theorem 43)
    and the continuum physical gap `m_* = log(1/α)/(2ℓ)` (Theorem 45), then
    connect the resulting Euclidean data to OS reconstruction.
@@ -214,7 +234,7 @@ Static scan: 855 Lean files, 349,419 lines; the only 3 `sorry` tokens are in
 intentional placeholder file, excluded from `defaultTargets`. No project axiom
 declarations. Claim status: **checked statically and build checked** in GitHub
 Actions (`lake build` exit 0; see [lean-audit.md](lean-audit.md)). Comparator
-in run `51708564534`: **strict mode failed with exit 1** at the landrun sandbox
+in run `51708564534`: **strict mode failed with exit 1** at the run sandbox
 (Landlock ABI v8 on the runner, v9 required); **development mode** (explicitly
 unsandboxed, `--development`) built `Solution`, exported `e_to_r`, `e_to_r_osii`,
 `r_to_e`, and the Lean default kernel accepted the solution (`Your solution is
