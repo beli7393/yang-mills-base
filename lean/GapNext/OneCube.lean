@@ -295,9 +295,9 @@ lemma DSh_mono {n : ℕ} (D : CubeData n) {α β : ℝ} (hαβ : α ≤ β)
 
 /-- A joint transverse-link resampling plan at every scale. `budget k j` is
 the averaged influence allowance for a boundary link `j` outside the cube at
-scale `k`, produced by jointly resampling the transverse links inside the cube.
-The field `resampling_bound` is the pointwise conclusion such a resampling must
-give for the Dobrushin--Shlosman coefficient `C_{V,j}`. -/
+scale `k`. `budget_nonneg` and `resampling_bound` are the plan fields; setting
+`budget k j = C_{V,j}` builds them with no joint law (see
+`canonicalJointResamplingPlan`). The real content is `UniformAverageStep`. -/
 structure JointResamplingPlan (F : TuningFamily) where
   budget : ∀ k : ℕ, (F.data k).Link → ℝ
   budget_nonneg : ∀ k j, 0 ≤ budget k j
@@ -324,6 +324,20 @@ lemma classInfluence_le_budget_sum {n : ℕ} (D : CubeData n)
   unfold CubeData.classInfluence
   exact Finset.sum_le_sum (fun j hj => hB j (Finset.mem_filter.mp hj).1)
 
+/-- **Canonical plan (proved, no joint law).** Set `budget k j = C_{V,j}`.
+This shows that the fields of `JointResamplingPlan` can always be built; the
+joint resampling dependence is not in the plan fields but in the uniform class
+average. -/
+def canonicalJointResamplingPlan (F : TuningFamily) : JointResamplingPlan F where
+  budget k j := (F.data k).C j
+  budget_nonneg k j := (F.data k).C_nonneg j
+  resampling_bound k j _ := le_rfl
+
+/-- The plan fields alone are vacuous: every `TuningFamily` has a plan. -/
+theorem exists_jointResamplingPlan_fields (F : TuningFamily) :
+    ∃ P : JointResamplingPlan F, True :=
+  ⟨canonicalJointResamplingPlan F, trivial⟩
+
 /-- **Route B reduction (proved).** A joint resampling plan plus its uniform
 average step gives `OneCubeEstimate`. -/
 theorem oneCubeEstimate_of_joint_resampling (F : TuningFamily)
@@ -335,22 +349,119 @@ theorem oneCubeEstimate_of_joint_resampling (F : TuningFamily)
   exact (classInfluence_le_budget_sum (F.data k) (P.budget k)
     (P.resampling_bound k) c).trans (hclass k c)
 
-/-- **The exact missing joint-resampling estimate for the Wilson tuning.**
-Produce a joint transverse-link resampling plan and its uniform average step.
-This needs a uniform bound on the averaged class sums of `C_{V,j}` along
-`β = β(a) → ∞` with fixed `α < 1` and `n a ≤ ℓ`; the paper leaves this open
-(`hexagon:2610.00341v3`, Section X.G item (D), p. 34, and p. 41 for the
-failure of single-line bounds). -/
-theorem exists_jointResamplingPlan_of_wilson_tuning (F : TuningFamily)
-    (hW : IsWilsonTuning F) :
-    ∃ P : JointResamplingPlan F, UniformAverageStep F P := by
-  sorry
+/-- **Plan existence equivalent to `OneCubeEstimate` (proved).** Since the plan
+fields are canonical, requiring a plan with the uniform average step is exactly
+requiring `OneCubeEstimate`. -/
+theorem oneCubeEstimate_iff_exists_uniformAverageStep (F : TuningFamily) :
+    OneCubeEstimate F ↔ ∃ P : JointResamplingPlan F, UniformAverageStep F P := by
+  constructor
+  · rintro ⟨α, ℓ, hα0, hα1, hℓ, h⟩
+    refine ⟨canonicalJointResamplingPlan F, α, ℓ, hα0, hα1, hℓ, ?_, ?_⟩
+    · intro k
+      exact (h k).2
+    · intro k c
+      simpa [CubeData.classInfluence] using (h k).1 c
+  · rintro ⟨P, hU⟩
+    exact oneCubeEstimate_of_joint_resampling F P hU
 
-/-- **Sub-lemma 12 (joint-resampling route).** Derives `OneCubeEstimate` for a
-Wilson tuning from the single sorry above. -/
+/-- A cube datum with one outside link of coefficient `0` and one class. -/
+def zeroCubeData (n : ℕ) : CubeData n where
+  Link := Unit
+  decEq := inferInstance
+  cube := ∅
+  out := {()}
+  hout_disjoint := by simp
+  classOf := fun _ => 0
+  C := fun _ => 0
+  C_nonneg := by intro j; norm_num
+
+/-- A tuning with `n_k a_k = 2(k+1) -> ∞`: spacing goes to zero and coupling
+goes to infinity, but the physical cube size is unbounded. -/
+noncomputable def blowupTuning : TuningFamily where
+  a k := 1 / ((k : ℝ) + 1)
+  β k := (k : ℝ)
+  n k := 2 * (k + 1) ^ 2
+  hn k := by
+    have hk1 : 1 ≤ k + 1 := by omega
+    have h2 : 1 ≤ (k + 1) * (k + 1) := by
+      simpa using Nat.mul_le_mul hk1 hk1
+    rw [pow_two]
+    omega
+  heven k := ⟨(k + 1) ^ 2, by ring⟩
+  ha_pos k := by positivity
+  ha_zero := by
+    intro ε hε
+    obtain ⟨K, hK⟩ := exists_nat_gt (1 / ε)
+    refine ⟨K, ?_⟩
+    intro k hk
+    have hKk : (K : ℝ) ≤ (k : ℝ) := by exact_mod_cast hk
+    have hlt : 1 / ε < (k : ℝ) + 1 := by linarith
+    have h1 : 1 < ((k : ℝ) + 1) * ε := (div_lt_iff₀ hε).mp hlt
+    rw [div_lt_iff₀ (by positivity : (0 : ℝ) < (k : ℝ) + 1)]
+    simpa [mul_comm] using h1
+  hβ_unbounded := by
+    intro B
+    obtain ⟨K, hK⟩ := exists_nat_gt B
+    refine ⟨K, ?_⟩
+    intro k hk
+    have hKk : (K : ℝ) ≤ (k : ℝ) := by exact_mod_cast hk
+    linarith
+  data k := zeroCubeData (n k)
+
+/-- `blowupTuning` is a Wilson tuning: take `β_W k = 4k`. -/
+theorem blowupTuning_isWilson : IsWilsonTuning blowupTuning := by
+  refine ⟨fun k => 4 * (k : ℝ), ?_, ?_⟩
+  · intro k
+    simp [blowupTuning]
+    ring
+  · intro k
+    positivity
+
+/-- **Refutation witness: no uniform scale `ℓ` exists for `blowupTuning`.** -/
+theorem blowupTuning_no_scale_bound :
+    ¬ ∃ ℓ : ℝ, 0 < ℓ ∧
+      ∀ k : ℕ, (blowupTuning.n k : ℝ) * blowupTuning.a k ≤ ℓ := by
+  rintro ⟨ℓ, hℓ, hbound⟩
+  obtain ⟨K, hK⟩ := exists_nat_gt (ℓ / 2)
+  have hprod : (blowupTuning.n K : ℝ) * blowupTuning.a K =
+      2 * ((K : ℝ) + 1) := by
+    simp [blowupTuning]
+    field_simp
+    ring
+  have hb : (blowupTuning.n K : ℝ) * blowupTuning.a K ≤ ℓ := hbound K
+  rw [hprod] at hb
+  linarith
+
+/-- **Refutation: `IsWilsonTuning` alone does not give `OneCubeEstimate`.** -/
+theorem blowupTuning_not_OneCubeEstimate : ¬ OneCubeEstimate blowupTuning := by
+  rintro ⟨α, ℓ, hα0, hα1, hℓ, h⟩
+  exact blowupTuning_no_scale_bound ⟨ℓ, hℓ, fun k => (h k).2⟩
+
+/-- **Refutation of the former general claim from `IsWilsonTuning` alone.** -/
+theorem blowupTuning_not_exists_uniformAverageStep :
+    ¬ ∃ P : JointResamplingPlan blowupTuning, UniformAverageStep blowupTuning P := by
+  intro hE
+  exact blowupTuning_not_OneCubeEstimate
+    ((oneCubeEstimate_iff_exists_uniformAverageStep blowupTuning).mpr hE)
+
+/-- The former theorem `∀ F, IsWilsonTuning F → ∃ P, UniformAverageStep F P` is
+false: `blowupTuning` is a counterexample. -/
+theorem not_forall_exists_jointResamplingPlan_of_wilson_tuning :
+    ¬ (∀ F : TuningFamily, IsWilsonTuning F →
+      ∃ P : JointResamplingPlan F, UniformAverageStep F P) := by
+  intro h
+  exact blowupTuning_not_exists_uniformAverageStep
+    (h blowupTuning blowupTuning_isWilson)
+
+/-- **Conditional Sub-lemma 12 (proved, no sorry).** The Wilson tuning plus an
+explicit joint-resampling uniform average step gives `OneCubeEstimate`.
+`IsWilsonTuning F` alone is not enough (`blowupTuning`). The missing analytic
+input is the hypothesis `hU`; the actual Wilson Gibbs law and its uniform
+class-average bound are not constructed here. -/
 theorem oneCubeEstimate_of_wilson_tuning (F : TuningFamily)
-    (hW : IsWilsonTuning F) : OneCubeEstimate F := by
-  rcases exists_jointResamplingPlan_of_wilson_tuning F hW with ⟨P, hU⟩
-  exact oneCubeEstimate_of_joint_resampling F P hU
+    (hW : IsWilsonTuning F)
+    (hU : ∃ P : JointResamplingPlan F, UniformAverageStep F P) :
+    OneCubeEstimate F :=
+  (oneCubeEstimate_iff_exists_uniformAverageStep F).mpr hU
 
 end YangMillsGapNext
