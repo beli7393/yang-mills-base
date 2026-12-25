@@ -122,6 +122,7 @@ lemma restricted_class_sum_le (c : Fin 64) :
       simp [restrictedCube, hc]
     rw [hf]
     simp [Ntrans]
+    positivity
 
 /-- **The restricted model gives `UniformAverageStep` with explicit constants
 `α = 2/3` and `ℓ = 2`.** The plan is the canonical plan; the two boundary
