@@ -223,8 +223,7 @@ lemma blockConfig_boundary_eq_update (M : ℕ) (x y : Fin (blockCount M))
     · subst j
       have hx_eq : blockOf M (blockMarker M x) = x := blockOf_marker M x
       exact False.elim (hxy (hx_eq.symm.trans hjy))
-    · rw [Function.update_noteq hjm]
-      simp [blockConfig, hjy]
+    · simp [Function.update, hjm, blockConfig, hjy]
   · by_cases hjm : j = blockMarker M x
     · subst j
       have hx_eq : blockOf M (blockMarker M x) = x := blockOf_marker M x
@@ -237,15 +236,14 @@ lemma blockConfig_boundary_eq_update (M : ℕ) (x y : Fin (blockCount M))
       have hleft : blockConfig M y (blockBoundaryConfig M x b) s
           (blockMarker M x) = if b then 0 else 1 := by
         simp [blockConfig, hne, blockBoundaryConfig, Function.update]
-      rw [hleft, Function.update_same, hbase]
-    · rw [Function.update_noteq hjm]
-      have hbase : blockConfig M y (trivialConfig (2 * M + 1)) s j = 0 := by
+      simp [Function.update, hleft, hbase]
+    · have hbase : blockConfig M y (trivialConfig (2 * M + 1)) s j = 0 := by
         simp [blockConfig, hjy, trivialConfig]
       have hleft : blockConfig M y (blockBoundaryConfig M x b) s j = 0 := by
         have hbd : blockBoundaryConfig M x b j = 0 := by
           simp [blockBoundaryConfig, Function.update, hjm, trivialConfig]
         simp [blockConfig, hjy, hbd]
-      rw [hleft, hbase]
+      simp [Function.update, hjm, hleft, hbase]
 
 lemma abs_plaquetteSum_blockConfig_boundary_le (M : ℕ)
     (x y : Fin (blockCount M)) (hxy : x ≠ y) (s : BlockState M y) :
@@ -440,25 +438,24 @@ lemma tvBool_blockBoolLaw_le (M : ℕ) (β : ℝ)
       (blockRatioK β) ^ 2 - 1 := by
   let p := blockBoolLaw M β x y false
   let q := blockBoolLaw M β x y true
-  have hlaws := realBlockInfluence M β
   have hp_sum : p false + p true = 1 := by
-    have h := hlaws.law_sum_one x y false
-    simpa [p, hlaws, realBlockInfluence] using h
+    have h := (realBlockInfluence M β).law_sum_one x y false
+    simpa [p, realBlockInfluence] using h
   have hq_sum : q false + q true = 1 := by
-    have h := hlaws.law_sum_one x y true
-    simpa [q, hlaws, realBlockInfluence] using h
+    have h := (realBlockInfluence M β).law_sum_one x y true
+    simpa [q, realBlockInfluence] using h
   have hp0 : 0 ≤ p false := by
-    have h := hlaws.law_nonneg x y false false
-    simpa [p, hlaws, realBlockInfluence] using h
+    have h := (realBlockInfluence M β).law_nonneg x y false false
+    simpa [p, realBlockInfluence] using h
   have hp1 : 0 ≤ p true := by
-    have h := hlaws.law_nonneg x y false true
-    simpa [p, hlaws, realBlockInfluence] using h
+    have h := (realBlockInfluence M β).law_nonneg x y false true
+    simpa [p, realBlockInfluence] using h
   have hq0 : 0 ≤ q false := by
-    have h := hlaws.law_nonneg x y true false
-    simpa [q, hlaws, realBlockInfluence] using h
+    have h := (realBlockInfluence M β).law_nonneg x y true false
+    simpa [q, realBlockInfluence] using h
   have hq1 : 0 ≤ q true := by
-    have h := hlaws.law_nonneg x y true true
-    simpa [q, hlaws, realBlockInfluence] using h
+    have h := (realBlockInfluence M β).law_nonneg x y true true
+    simpa [q, realBlockInfluence] using h
   have hp_le_one : p false ≤ 1 := by linarith
   have hq_le_one : q false ≤ 1 := by linarith
   have hK1 : 1 ≤ blockRatioK β := by
@@ -615,7 +612,7 @@ lemma abs_condFlipMean_le_one (N : ℕ) (β : ℝ) (j : LinkIdx N) :
             unfold flipObs
             by_cases h : g.val < 4 <;> simp [h]
           rw [abs_mul, abs_of_nonneg hk0]
-          exact mul_le_mul_of_nonneg_left hflip hk0
+          simpa using mul_le_mul_of_nonneg_left hflip hk0
     _ = 1 := condKernel_sum_one N β j (trivialConfig N)
 
 /-- Eight links in the origin block: two base points times four directions. -/
