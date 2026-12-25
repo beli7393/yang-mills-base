@@ -172,7 +172,8 @@ lemma class_bound_of_coefficient_bound {n : ℕ} (hn : 0 < n) (D : CubeData n)
   have hnpos : 0 < (n : ℝ) := by exact_mod_cast hn
   have hnne : (n : ℝ) ≠ 0 := ne_of_gt hnpos
   field_simp
-  le_rfl
+  ring_nf
+  exact le_rfl
 
 /-- Sub-lemma 7: the physical gap `m_* = log(1/α)/(2ℓ)` is positive. -/
 lemma physicalGap_pos {α ℓ : ℝ} (hα0 : 0 < α) (hα1 : α < 1)
@@ -273,7 +274,10 @@ theorem strong_coupling_DSh {βW : ℝ} (hβ0 : 0 ≤ βW) (hβ3 : 3 * βW < 1)
   have hcb := class_bound_of_coefficient_bound hn D (βW / 4) (by positivity) h12 hK
   have hαeq : alphaStar (βW / 4) n = alphaStarSU2 βW n := by
     unfold alphaStar alphaStarSU2
-    field_simp
+    have h1 : 1 - 3 * βW ≠ 0 := by linarith
+    have h2 : 4 - βW * 12 ≠ 0 := by linarith
+    field_simp [h1, h2]
+    ring
   rwa [hαeq] at hcb
 
 /-- **Sub-lemma 12 (the open gate `(D)`).** The one-cube estimate for a Wilson
