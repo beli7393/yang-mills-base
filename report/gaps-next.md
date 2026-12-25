@@ -321,6 +321,24 @@ coupling stay open. A numeric `Q8` test shows `su2Influence` increases with `β`
 proof of contraction failure. Honest chance remains about 10 percent; no Clay
 claim.
 
+**Volume-independent strong-coupling fix (2026-12-25).** Report
+[`report/block-influence.md`](block-influence.md) and the same Lean file fix the
+volume-dependent region. The new fixed cutoff is **`β₀ = 1 / 2048`** with
+`SU2BlockUniformBeta β := 0 ≤ β ∧ β ≤ β₀` (no `N` in the condition). Using
+the explicit character/heat-kernel coefficient-ratio bound `K(β) = 1 + 64 β`
+and local support of at most five blocks, `K(β)^2 - 1 ≤ 192 β`, and
+`5 * 192 β ≤ 15/32 < 1/2`. Thus `su2_real_block_contraction_uniform` proves
+row sums at most **`alpha = 1 / 2` for every `M`**, and
+`su2_real_block_DSh_uniform` gives `DSh` with uniform constant **`3 / 4`**
+(`(1 + 1/2)/2`). The old `SU2SmallBeta` lemma is kept for reference, but the
+new theorems do not use it. **Build:** success in run
+[51752055859](https://github.com/beli7393/yang-mills-base/actions/runs/51752055859)
+on commit `188f4f4…`: `lake build` exit 0 in 58.4 s, **10 Lean files, 3421
+lines, `sorry=0`, `admit=0`, `axiom decl=0`**. **Verdict:** strong coupling is
+now uniform in volume; the missing piece of this route is only crossover and
+weak coupling (and the tuning-level all-scale assertion). Honest chance stays
+about 10 percent; no Clay claim.
+
 **Route A — forest/axial gauge failure test (2026-12-25).** Report
 [`report/forest-gauge.md`](forest-gauge.md) and Lean file
 [`lean/GapNext/ForestGauge.lean`](../lean/GapNext/ForestGauge.lean). On the
@@ -371,9 +389,11 @@ hypothesis `hU`.
 1. Prove `SU2BlockContraction` for the actual SU(2) Wilson measure at block
    scale `R = 2` beyond the strong-coupling region: `SU2BlockSystem.lean` now
    builds the real block partition and conditional kernel and proves row sums
-   at most `1 / 4` for `SU2SmallBeta (2M+1) β`; the tuning-level all-scale
-   bound through crossover and weak coupling is open research. The small-`β`
-   restriction in `SU2Boundary.lean` remains in place this turn.
+   at most `alpha = 1 / 2` for the fixed volume-independent cutoff
+   `β₀ = 1 / 2048`, with uniform `DSh` constant `3 / 4`; strong coupling is
+   uniform in volume, and only the tuning-level all-scale bound through
+   crossover and weak coupling is open research. The small-`β` restriction in
+   `SU2Boundary.lean` remains in place this turn.
 2. Supply the explicit hypothesis `hU : ∃ P, UniformAverageStep F P` for the
    actual SU(2) Wilson tuning: build the joint transverse-link coupling inside
    the cube (p. 41) and prove the uniform class average with fixed `α < 1` and
