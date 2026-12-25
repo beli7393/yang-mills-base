@@ -159,19 +159,47 @@ c0/(1−12c0)(20/n−8/n²)`, `alphaStarSU2 βW n = βW/(1−3βW)(5/n−2/n²)`
 | 9 | `oneCubeEstimate_of_uniform_bounds` | closed |
 | 10 | `oneCubeEstimate_class_bound` | closed |
 | 11 | `strong_coupling_DSh` | closed, conditional on an unformalized single-link coefficient bound and orbit count |
-| 12 | `oneCubeEstimate_of_wilson_tuning` | **weaker explicit-constant version; not closed**; one `sorry` at the uniform step |
+| 12 | `oneCubeEstimate_of_wilson_tuning` | **closed reduction from one `sorry`; not closed**; `sorry` in `exists_jointResamplingPlan_of_wilson_tuning` |
 
-**Weaker explicit-constant version (2026-12-25).** Sub-lemma 12 no longer claims
-the full paper estimate from `IsWilsonTuning`. It defines
-`scaleConstant βW n k = alphaStarSU2 (βW k) (n k)` and assumes at each scale
-`DSh (F.data k) (scaleConstant (choose hW) F.n k)`. It then proves the
-reduction to `OneCubeEstimate` except for one `sorry` at the exact uniform
-step: produce fixed `α < 1` and `ℓ > 0` with
-`scaleConstant (choose hW) F.n k ≤ α` and `n_k a_k ≤ ℓ` for every `k`.
-`DSh_mono` (monotonicity of `DSh` in its constant) is proved. Sub-lemma 11
-still assumes `C_{V,j} ≤ (β_W/4) b_j/(1−3β_W)` and
-`∑_{j∈c\V} b_j ≤ 10m³−2m²`; those hypotheses are not proved here for the
-Wilson measure.
+**Route B — joint transverse-link resampling plan (2026-12-25).** Sub-lemma 12
+now uses two named objects in `OneCube.lean`:
+`JointResamplingPlan F` supplies a per-link budget `budget k j ≥ 0` and the
+pointwise resampling conclusion `C_{V,j} ≤ budget k j` at every scale;
+`UniformAverageStep F P` requires fixed `α < 1`, `ℓ > 0` with
+`n_k a_k ≤ ℓ` and every class-budget sum at most `α * Ntrans (n k)` at every
+scale. The deterministic part is proved as `classInfluence_le_budget_sum`
+(budget domination gives the class sum) and
+`oneCubeEstimate_of_joint_resampling` (plan plus uniform step gives
+`OneCubeEstimate`). `oneCubeEstimate_of_wilson_tuning` derives from the one
+remaining `sorry` in `exists_jointResamplingPlan_of_wilson_tuning (F) (hW)`:
+exactly the joint task to produce `P` and its uniform step from
+`IsWilsonTuning F`. **Verdict: unclear/open.** The statement and reduction are
+kernel-checked; the plan constructor and the uniform estimate are not proved.
+Evidence: the exact joint is one `sorry` at line 344; the build is green with
+`sorry=1` (run `51726722739`, 4 files, 468 lines). Sub-lemma 11 still assumes
+`C_{V,j} ≤ (β_W/4) b_j/(1−3β_W)` and `∑_{j∈c\V} b_j ≤ 10m³−2m²`; those
+hypotheses are not proved here for the Wilson measure.
+
+**Route A — forest/axial gauge failure test (2026-12-25).** Report
+[`report/forest-gauge.md`](forest-gauge.md) and Lean file
+[`lean/GapNext/ForestGauge.lean`](../lean/GapNext/ForestGauge.lean). On the
+small lattice `d = 1`, `n = 2`, the massless `t = 0` quadratic forest-gauge
+model of Proposition 64 (pp. 34–35) has Dirichlet Laplacian
+`L_2 = [[2,-1],[-1,2]]`, `G = (1/3)[[2,1],[1,2]]`, and
+`K_c = G_{0,1} + G_{1,1} = 1 = N_2`. Thus `D(2, α)` forces `1 ≤ α` and fails
+for every `α < 1`. The Lean toy `forestToyData` (one outside link with
+`C = 1`, one class, `Ntrans 2 = 1`) proves `forestToy_fails_DSh` for `α < 1`
+and `forestToy_holds_at_one`. **Verdict: fails in the small-lattice
+forest-gauge model.** It does not prove failure for the actual 4D SU(2)
+Wilson theory; the actual forest-gauge obstruction remains unclear. Evidence:
+at `t = 0`, `K_c = 1 = N_2`, so no fixed `α < 1` can hold at the same
+constant. Earlier build attempts `51725686399` and `51726139473` failed at the
+`ForestGauge` toy lemma; `9ac756e` fixed it.
+
+**Former explicit-constant version (kept as helper only).** `scaleConstant` and
+`DSh_mono` remain defined in `OneCube.lean`; the previous assumption of
+`DSh (F.data k) (scaleConstant ...)` at every scale is no longer the final
+sub-lemma 12 statement.
 
 **Open risk — uniform-bound review (2026-12-25).** Fresh-eyes review in
 [`report/uniform-bound-review.md`](uniform-bound-review.md) (24 lines). The
@@ -186,25 +214,28 @@ conditional-law bounds cannot give it along the tuning (Prop. 77, p. 41); and
 scale control needs `n_k a_k ≤ ℓ` and a lower bound growing like
 `(b/log b)^{1/4}` (p. 40). This is an open risk, not a completed step.
 
-- **Build (final green run):** [51723986045](https://github.com/beli7393/yang-mills-base/actions/runs/51723986045)
-on remote commit `1417fc39b59e6e6644f4a04a558ccf031babc0ce`, target
-`beli7393/yang-mills-base@1417fc3…#lean`: `lake build` exit 0 in 13.7 s
-(8,478 jobs, cache hit), artifact `lean-audit-merged-51723986045`. Scan:
-**3 Lean files, 388 lines, `sorry=1`, `admit=0`, `axiom decl=0`**. The one
-`sorry` is at the uniform step inside `oneCubeEstimate_of_wilson_tuning`;
-there is also one unused variable warning (`hc0`). The earlier run
-`51722013871` (`0bb4600…`, 360 lines) built the previous stronger statement.
-The build does not make the open estimate true.
+- **Build (final green run):** [51726722739](https://github.com/beli7393/yang-mills-base/actions/runs/51726722739)
+on remote commit `9ac756e5474fe4332d583e32bac3fbfcbd9a1972`, target
+`beli7393/yang-mills-base@9ac756e…#lean`: `lake build` exit 0 in 17.4 s
+(8,478 jobs, cache hit), artifact `lean-audit-merged-51726722739`. Scan:
+**4 Lean files, 468 lines, `sorry=1`, `admit=0`, `axiom decl=0`**. The one
+`sorry` is in `exists_jointResamplingPlan_of_wilson_tuning`; there is also one
+unused variable warning (`hc0` at `OneCube.lean:164`). Run `51723986045`
+(`1417fc3…`, 3 files, 388 lines) was the earlier explicit-constant build;
+runs `51725686399` and `51726139473` failed at the new toy lemma before the
+fix. The build does not make the open estimate true.
 
 **Next missing steps in order.**
 1. Formalize the SU(2) Wilson Gibbs specification and prove the single-link
    influence bound `C_{V,j} ≤ (β_W/4) b_j/(1−3β_W)` and the orbit count
    `∑_{j∈c\V} b_j ≤ 10m³−2m²`, to discharge the hypotheses of
    `strong_coupling_DSh` and obtain `D(n, α̂_n)` at strong coupling.
-2. Test the uniform step: prove a uniform average of `C_{V,j}` using joint
-   transverse-link resampling inside the cube (p. 41), or show failure in the
-   forest gauge and move to block-averaged variables (p. 34). This must supply
-   fixed `α < 1`, `ℓ > 0` with `A_k ≤ α` and `n_k a_k ≤ ℓ` for every `k`.
+2. Discharge the one `sorry` in
+   `exists_jointResamplingPlan_of_wilson_tuning`: prove a uniform average of
+   `C_{V,j}` using joint transverse-link resampling inside the cube (p. 41),
+   or show failure in the actual SU(2) forest gauge and move to block-averaged
+   variables (p. 34). The small-lattice Route A test already fails for the
+   massless Gaussian model at `t = 0`; the actual SU(2) case is open.
 3. Formalize the transfer-matrix spectral gap `log(1/α)/(2n)` (Theorem 43)
    and the continuum physical gap `m_* = log(1/α)/(2ℓ)` (Theorem 45), then
    connect the resulting Euclidean data to OS reconstruction.
@@ -234,7 +265,7 @@ Static scan: 855 Lean files, 349,419 lines; the only 3 `sorry` tokens are in
 intentional placeholder file, excluded from `defaultTargets`. No project axiom
 declarations. Claim status: **checked statically and build checked** in GitHub
 Actions (`lake build` exit 0; see [lean-audit.md](lean-audit.md)). Comparator
-in run `51708564534`: **strict mode failed with exit 1** at the landrun sandbox
+in run `51708564534`: **strict mode failed with exit 1** at the run sandbox
 (Landlock ABI v8 on the runner, v9 required); **development mode** (explicitly
 unsandboxed, `--development`) built `Solution`, exported `e_to_r`, `e_to_r_osii`,
 `r_to_e`, and the Lean default kernel accepted the solution (`Your solution is
