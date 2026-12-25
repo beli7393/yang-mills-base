@@ -17,6 +17,9 @@ Yang–Mills problem is accepted here. The problem is open.**
 - [uniform-bound-review.md](uniform-bound-review.md) — devil's-advocate review
   of the uniform constant in `OneCubeEstimate` `(D)` (hexagon:2610.00341v3 §X,
   pp. 21–22, 34–41), under 40 lines.
+- [forest-gauge.md](forest-gauge.md) — Route A small-lattice test of the
+  forest/axial gauge version of `D(n, α)`: the massless `n=2, d=1` model gives
+  `K_c = N_2 = 1`, so no fixed `α < 1` holds; actual SU(2) stays open.
 
 ## Builds off the cloud project
 
@@ -93,6 +96,19 @@ that the paper states `(D)` as unproved (p. 34), not hidden in a constant;
 forest-gauge, gauge-disorder, single-line and scale risks remain open. Details
 in [gaps-next.md](gaps-next.md).
 
+Forest-gauge and resampling-plan run [51726722739](https://github.com/beli7393/yang-mills-base/actions/runs/51726722739)
+(`beli7393/yang-mills-base@9ac756e…#lean`) finished `success`: `lake build`
+exit 0 in 17.4 s (8,478 jobs), artifact `lean-audit-merged-51726722739`; scan:
+4 Lean files, 468 lines, **`sorry=1`**, `admit=0`, `axiom decl=0`. Route A
+adds `lean/GapNext/ForestGauge.lean` (toy data `forestToyData`; proofs
+`forestToy_fails_DSh` and `forestToy_holds_at_one`) and
+[`report/forest-gauge.md`](forest-gauge.md). Route B names
+`JointResamplingPlan` and `UniformAverageStep`, proves
+`classInfluence_le_budget_sum` and `oneCubeEstimate_of_joint_resampling`, and
+leaves one `sorry` in `exists_jointResamplingPlan_of_wilson_tuning`. Earlier
+runs `51725686399` and `51726139473` failed at the new toy lemma; `9ac756e`
+fixed it. Details in [gaps-next.md](gaps-next.md).
+
 ## Headline findings
 
 - `mrdouglasny/lgt`: exists; GitHub Actions `lake build` success (run
@@ -120,8 +136,11 @@ in [gaps-next.md](gaps-next.md).
   one-cube estimate remains open.
 - OneCube gate started: [`lean/GapNext/OneCube.lean`](../lean/GapNext/OneCube.lean)
   states the paper's `D(n, α)` as `YangMillsGapNext.OneCubeEstimate` and builds
-  in run `51723986045` with **1 `sorry`** (11 of 12 sub-lemmas closed; the
-  open sub-lemma now uses the weaker explicit scale constant). The paper leaves
-  the uniform bound open; the review is in
+  in run `51726722739` with **1 `sorry`** (4 files, 468 lines). Route A fails
+  in the small-lattice forest-gauge model (`report/forest-gauge.md`); Route B
+  states the joint resampling plan and uniform average step, proves the
+  reduction, and leaves one `sorry` in
+  `exists_jointResamplingPlan_of_wilson_tuning`. The paper leaves the uniform
+  bound open; the review is in
   [`report/uniform-bound-review.md`](uniform-bound-review.md). See
   [gaps-next.md](gaps-next.md).
