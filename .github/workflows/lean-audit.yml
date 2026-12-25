@@ -1,0 +1,67 @@
+name: Lean audit
+
+on:
+  workflow_dispatch:
+    inputs:
+      targets:
+        description: 'One target per line: owner/repo@commit-or-ref[#project-subdir]'
+        required: true
+        type: string
+        default: |
+          mrdouglasny/lgt@b8793cc
+          xiyin137/OSreconstruction@cf0904e#os-reconstruction
+          mrdouglasny/reflection-positivity@1cf7183
+      build_timeout_seconds:
+        description: 'Timeout for lake build per repository (seconds)'
+        required: false
+        type: string
+        default: '3600'
+      cache_timeout_seconds:
+        description: 'Timeout for lake exe cache get per repository (seconds)'
+        required: false
+        type: string
+        default: '600'
+
+permissions:
+  contents: read
+
+jobs:
+  lean-audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    steps:
+      - name: Check out audit tooling
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Install elan
+        run: |
+          curl -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh \
+            | sh -s -- -y --no-modify-path --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+          "$HOME/.elan/bin/elan" --version
+
+      - name: Build and scan Lean projects
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          AUDIT_TARGETS: ${{ inputs.targets }}
+          AUDIT_BUILD_TIMEOUT: ${{ inputs.build_timeout_seconds }}
+          AUDIT_CACHE_TIMEOUT: ${{ inputs.cache_timeout_seconds }}
+          AUDIT_OUT: audit-out
+          GITHUB_SERVER_URL: ${{ github.server_url }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+          GITHUB_RUN_ID: ${{ github.run_id }}
+        run: python3 .github/scripts/lean_audit.py
+
+      - name: Upload audit logs and JSON result
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: lean-audit-${{ github.run_id }}
+          path: audit-out/
+          if-no-files-found: warn
+          retention-days: 30
