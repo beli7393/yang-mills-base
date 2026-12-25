@@ -20,6 +20,10 @@ Yang–Mills problem is accepted here. The problem is open.**
 - [forest-gauge.md](forest-gauge.md) — Route A small-lattice test of the
   forest/axial gauge version of `D(n, α)`: the massless `n=2, d=1` model gives
   `K_c = N_2 = 1`, so no fixed `α < 1` holds; actual SU(2) stays open.
+- [resampling-gap.md](resampling-gap.md) — field-by-field audit of the
+  joint-resampling gap: plan fields are vacuous, `IsWilsonTuning` alone is
+  refuted by `blowupTuning`, and the conditional theorem is proved with no
+  `sorry`.
 
 ## Builds off the cloud project
 
@@ -109,6 +113,21 @@ leaves one `sorry` in `exists_jointResamplingPlan_of_wilson_tuning`. Earlier
 runs `51725686399` and `51726139473` failed at the new toy lemma; `9ac756e`
 fixed it. Details in [gaps-next.md](gaps-next.md).
 
+Joint-resampling gap run [51729250910](https://github.com/beli7393/yang-mills-base/actions/runs/51729250910)
+(`beli7393/yang-mills-base@602d53b…#lean`) finished `success`: `lake build`
+exit 0 in 15.3 s (8,478 jobs), artifact `lean-audit-merged-51729250910`; scan:
+4 Lean files, 577 lines, **`sorry=0`**, `admit=0`, `axiom decl=0`. It adds
+[`report/resampling-gap.md`](resampling-gap.md), proves
+`canonicalJointResamplingPlan`, `exists_jointResamplingPlan_fields`, and
+`oneCubeEstimate_iff_exists_uniformAverageStep`, and refutes the old
+`IsWilsonTuning`-only statement with `blowupTuning`: `blowupTuning_isWilson`
+holds while `blowupTuning_no_scale_bound`,
+`blowupTuning_not_OneCubeEstimate`, and
+`blowupTuning_not_exists_uniformAverageStep` hold. `oneCubeEstimate_of_wilson_tuning`
+is now conditional on `hU : ∃ P, UniformAverageStep F P` and has no `sorry`.
+Earlier runs `51728080070` and `51728626859` failed in the new toy lemmas;
+`9daa4f3` and `602d53b` fixed them. Details in [gaps-next.md](gaps-next.md).
+
 ## Headline findings
 
 - `mrdouglasny/lgt`: exists; GitHub Actions `lake build` success (run
@@ -136,11 +155,12 @@ fixed it. Details in [gaps-next.md](gaps-next.md).
   one-cube estimate remains open.
 - OneCube gate started: [`lean/GapNext/OneCube.lean`](../lean/GapNext/OneCube.lean)
   states the paper's `D(n, α)` as `YangMillsGapNext.OneCubeEstimate` and builds
-  in run `51726722739` with **1 `sorry`** (4 files, 468 lines). Route A fails
+  in run `51729250910` with **0 `sorry`** (4 files, 577 lines). Route A fails
   in the small-lattice forest-gauge model (`report/forest-gauge.md`); Route B
-  states the joint resampling plan and uniform average step, proves the
-  reduction, and leaves one `sorry` in
-  `exists_jointResamplingPlan_of_wilson_tuning`. The paper leaves the uniform
+  proves the plan fields and reduction, refutes the old `IsWilsonTuning`-only
+  step with `blowupTuning`, and leaves the uniform average as the explicit
+  hypothesis `hU` of `oneCubeEstimate_of_wilson_tuning`; see
+  [`report/resampling-gap.md`](resampling-gap.md). The paper leaves the uniform
   bound open; the review is in
   [`report/uniform-bound-review.md`](uniform-bound-review.md). See
   [gaps-next.md](gaps-next.md).
