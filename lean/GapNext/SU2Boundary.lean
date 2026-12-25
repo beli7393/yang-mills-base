@@ -89,9 +89,8 @@ private lemma sum_indicator_eq_card_finset {α : Type*} (s : Finset α)
       · have hnot : a ∉ s.filter p := by
           simp only [Finset.mem_filter]
           exact fun hh => ha hh.1
-        rw [Finset.sum_insert ha, Finset.filter_insert, if_pos h, ih,
-          Finset.card_insert_of_not_mem hnot]
-        simp
+        rw [Finset.sum_insert ha, Finset.filter_insert, if_pos h, ih]
+        simp [hnot]
       · rw [Finset.sum_insert ha, Finset.filter_insert, if_neg h, ih]
         simp [h]
 
@@ -134,7 +133,7 @@ lemma sum_indicator_first_le (N : ℕ) (j : LinkIdx N) :
       · have hne : ∀ μ : Fin 4, (x, μ) ≠ (x0, μ0) := by
           intro μ hμ
           exact hx (congrArg Prod.fst hμ)
-        simp [hne]
+        simp [hne, hx]
     simp_rw [hinner2]
     simp
   calc
@@ -175,7 +174,7 @@ lemma sum_indicator_fourth_le (N : ℕ) (j : LinkIdx N) :
       · have hne : ∀ ν : Fin 4, (x, ν) ≠ (x0, μ0) := by
           intro ν hν
           exact hx (congrArg Prod.fst hν)
-        simp [hne]
+        simp [hne, hx]
     simp_rw [hinner2]
     simp
   calc
