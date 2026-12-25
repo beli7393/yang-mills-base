@@ -271,6 +271,31 @@ coefficient bound and the orbit count, so `DSh` follows from `SU2SmallBeta`
 and `N ≥ 3` alone. Uniform-in-`k`, weak coupling, and the full Haar SU(2)
 measure remain open; no Clay claim.
 
+**Block influence bridge and road past strong coupling (2026-12-25).** Report
+[`report/block-influence.md`](block-influence.md) and Lean file
+[`lean/GapNext/BlockInfluence.lean`](../lean/GapNext/BlockInfluence.lean).
+`BlockInfluence B` carries a conditional law of block `y` when block `x`'s
+boundary datum changes; `d x y` is the total-variation change. The named
+hypothesis `SU2BlockContraction F S alpha` states
+`0 <= alpha`, `alpha < 1`, and `sum_{x != y} d_k(x,y) <= alpha` at every scale.
+`su2_DSh_of_block_contraction` proves the bridge: if row sums are at most
+`alpha`, then `DSh D (blockAlpha B alpha)` with block count `B = N_n` and
+`blockAlpha B alpha = (1 + (B - 1) alpha) / B < 1` for `B >= 2`. The tuning
+theorem `oneCubeEstimate_of_block_contraction` proves `OneCubeEstimate F`
+from `SU2BlockContraction`, a scale bound `n_k a_k <= l`, and block data, with
+uniform constant `(1 + alpha) / 2 < 1`. **Build:** success in run
+[51745513882](https://github.com/beli7393/yang-mills-base/actions/runs/51745513882)
+on commit `b52a00d…`: `lake build` exit 0 in 35.8 s, **9 Lean files, 2425
+lines, `sorry=0`, `admit=0`, `axiom decl=0`**. **Verdict:** the TV definition,
+bridge, constants, and conditional theorem are proved; the uniform block
+contraction through crossover and weak coupling is open research today, and
+`SU2BlockSystem` is not built for the actual SU(2) Wilson measure. Honest
+chance that this route closes the full bound with current technology in five
+to ten years: low, about 10 percent. The small-`beta` restriction in
+`SU2Boundary.lean` stays in place. The `N = 2` failure is not repairable by a
+class split: one link already weighs `64 > 117/4`, and a larger `Q8`-like
+subgroup does not lower `boundaryD = 32`. No Clay claim.
+
 **Route A — forest/axial gauge failure test (2026-12-25).** Report
 [`report/forest-gauge.md`](forest-gauge.md) and Lean file
 [`lean/GapNext/ForestGauge.lean`](../lean/GapNext/ForestGauge.lean). On the
@@ -318,12 +343,12 @@ prove the missing uniform average; that analytic input is the explicit
 hypothesis `hU`.
 
 **Next missing steps in order.**
-1. Extend the boundary datum argument beyond strong coupling. The boundary
-   datum with 64 classes is built in `SU2Boundary.lean`; the orbit count
-   `∑ 64 ≤ 10m³−2m²` is proved for `N ≥ 3` (`N = 2` fails with shortfall
-   `139/4`), and `DSh` follows from `SU2SmallBeta` and `SU2BoundaryLarge`
-   alone. The next step is to remove the small-`β` restriction and handle the
-   full Haar SU(2) measure.
+1. Prove `SU2BlockContraction` for the actual SU(2) Wilson measure at block
+   scale `R = 2`: construct `SU2BlockSystem` and prove a uniform row-sum
+   bound with a strict margin below `1` through crossover and weak coupling.
+   `BlockInfluence.lean` proves the bridge and the conditional theorem; the
+   analytic estimate is open research. The small-`β` restriction in
+   `SU2Boundary.lean` remains in place this turn.
 2. Supply the explicit hypothesis `hU : ∃ P, UniformAverageStep F P` for the
    actual SU(2) Wilson tuning: build the joint transverse-link coupling inside
    the cube (p. 41) and prove the uniform class average with fixed `α < 1` and
