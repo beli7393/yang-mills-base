@@ -113,7 +113,8 @@ lemma blockAlpha_nonneg {B : ℕ} (hB : 2 ≤ B) {alpha : ℝ} (ha : 0 ≤ alpha
   have hBpos : (0 : ℝ) < (B : ℝ) := by
     exact_mod_cast (lt_of_lt_of_le (by norm_num : (0 : ℕ) < 2) hB)
   apply div_nonneg _ (le_of_lt hBpos)
-  have hBgt : (1 : ℝ) ≤ (B : ℝ) := by exact_mod_cast hB
+  have hBgt : (1 : ℝ) ≤ (B : ℝ) := by
+    exact_mod_cast (le_trans (by norm_num : (1 : ℕ) ≤ 2) hB)
   nlinarith
 
 lemma blockAlpha_le_uniform {B : ℕ} (hB : 2 ≤ B) {alpha : ℝ} (ha : alpha ≤ 1) :
@@ -214,11 +215,11 @@ theorem su2_DSh_of_block_contraction {n : ℕ} {D : CubeData n}
         congr 1
         · apply Finset.sum_congr _ _
           · ext j
-            simp [s, sSelf, Finset.filter_filter, and_assoc]
+            simp [s, sSelf, Finset.filter_filter]
           · intro j hj; rfl
         · apply Finset.sum_congr _ _
           · ext j
-            simp [s, sOther, Finset.filter_filter, and_assoc]
+            simp [s, sOther, Finset.filter_filter]
           · intro j hj; rfl
   have hbound : D.classInfluence c ≤
       1 + ((S.B : ℝ) - 1) * alpha := by
@@ -235,10 +236,10 @@ theorem su2_DSh_of_block_contraction {n : ℕ} {D : CubeData n}
   have heq : 1 + ((S.B : ℝ) - 1) * alpha =
       blockAlpha S.B alpha * (S.B : ℝ) := by
     unfold blockAlpha
-    have hBne : (S.B : ℝ) ≠ 0 := by positivity
-    field_simp [hBne]
-    ring
-  rw [heq, ← S.hBcard] at hbound
+    have hBpos : (0 : ℝ) < (S.B : ℝ) := by
+      exact_mod_cast (lt_of_lt_of_le (by norm_num : (0 : ℕ) < 2) S.hB)
+    field_simp [ne_of_gt hBpos]
+  rw [heq, S.hBcard] at hbound
   exact hbound
 
 /-- **Conditional tuning theorem.** Under `SU2BlockContraction` with constant
