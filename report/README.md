@@ -38,6 +38,12 @@ Yang–Mills problem is accepted here. The problem is open.**
   count for `N ≥ 3`, exact `N = 2` shortfall `139/4`, and strong-coupling
   `DSh` with no orbit-count hypothesis; uniform-in-`k`, weak coupling, and the
   full Haar SU(2) measure stay open.
+- [block-influence.md](block-influence.md) — block influence `d_k(x,y)` as
+  total-variation change of a block law, named `SU2BlockContraction`
+  hypothesis, bridge to `DSh` with `blockAlpha B alpha = (1 + (B − 1) alpha)/B`
+  and uniform constant `(1 + alpha)/2`, and the conditional `OneCubeEstimate`
+  theorem; uniform contraction through crossover and weak coupling is open
+  research, honest chance about 10 percent.
 
 ## Builds off the cloud project
 
@@ -197,6 +203,22 @@ Earlier runs `51739043853`, `51739648963`, `51740316053`, `51741123253`, and
 `eac42be`, `1338197`, `ef2cae3`, `2a0d5a5`, and `4675628` fixed them. Details
 in [su2-strong.md](su2-strong.md).
 
+Block-influence run [51745513882](https://github.com/beli7393/yang-mills-base/actions/runs/51745513882)
+(`beli7393/yang-mills-base@b52a00d…#lean`) finished `success`: `lake build`
+exit 0 in 35.8 s, artifact `lean-audit-merged-51745513882`; scan: 9 Lean
+files, 2425 lines, **`sorry=0`**, `admit=0`, `axiom decl=0`. It adds
+[`report/block-influence.md`](block-influence.md) and
+`lean/GapNext/BlockInfluence.lean`: `d_k(x,y)` is the total-variation change
+of block `y`'s conditional law when block `x`'s boundary datum changes;
+`SU2BlockContraction` is a named hypothesis; `su2_DSh_of_block_contraction`
+proves the class bound with `blockAlpha B alpha = (1 + (B − 1) alpha)/B < 1`;
+`oneCubeEstimate_of_block_contraction` proves `OneCubeEstimate` with uniform
+constant `(1 + alpha)/2 < 1`. The contraction bound at crossover and weak
+coupling is open research; honest chance about 10 percent. The small-`β`
+restriction stays in place, and the `N = 2` shortfall `139/4` remains (one
+link weighs `64 > 117/4`). First run `51744801049` failed on proof-script
+details; `b52a00d` fixed them. Details in [block-influence.md](block-influence.md).
+
 ## Headline findings
 
 - `mrdouglasny/lgt`: exists; GitHub Actions `lake build` success (run
@@ -243,8 +265,12 @@ in [su2-strong.md](su2-strong.md).
   the old one-class full-torus datum does not prove the orbit count. A new
   boundary-only 64-class datum in `SU2Boundary.lean` now proves the orbit
   count for `N ≥ 3` (and records the exact `N = 2` shortfall `139/4`), so
-  `DSh` follows from `SU2SmallBeta` and `N ≥ 3` alone; the uniform bound and
-  weak coupling stay open. The paper leaves the
-  uniform bound open; the review is in
+  `DSh` follows from `SU2SmallBeta` and `N ≥ 3` alone. A block-influence bridge
+  in `BlockInfluence.lean` now proves the conditional route past strong
+  coupling: named `SU2BlockContraction` plus a scale bound gives
+  `OneCubeEstimate` with `blockAlpha B alpha = (1 + (B − 1) alpha)/B` and
+  uniform constant `(1 + alpha)/2`; the uniform contraction through crossover
+  and weak coupling stays open, with honest chance about 10 percent. The paper
+  leaves the uniform bound open; the review is in
   [`report/uniform-bound-review.md`](uniform-bound-review.md). See
   [gaps-next.md](gaps-next.md).
