@@ -2,11 +2,12 @@
 """Lean audit runner for GitHub Actions.
 
 Reads one target per line from AUDIT_TARGETS:
-    owner/repo@commit-or-ref[#project-subdir]
+    owner/repo@commit-or-ref[#project-subdir][!post-build-command]
 Shallow-clones each target at a pinned commit into RUNNER_TEMP, runs
 `lake exe cache get` and `lake build`, scans Lean sources for sorry/admit and
-axiom declarations, writes a per-repository log, a small JSON result and a
-Markdown summary. It never clones into the caller's project directory.
+axiom declarations, optionally runs a post-build command, and writes a log, a
+small JSON result and a Markdown summary. It never clones into the caller's
+project directory.
 """
 
 from __future__ import annotations
@@ -30,9 +31,10 @@ OUT = Path(os.environ.get("AUDIT_OUT", "audit-out"))
 TARGETS_RAW = os.environ.get("AUDIT_TARGETS", "")
 BUILD_TIMEOUT = int(os.environ.get("AUDIT_BUILD_TIMEOUT", "2400") or "2400")
 CACHE_TIMEOUT = int(os.environ.get("AUDIT_CACHE_TIMEOUT", "600") or "600")
-CLONE_TIMEOUT = int(os.environ.get("AUDIT_CLONE_TIMEOUT", "1200") or "1200")
+POST_TIMEOUT = int(os.environ.get("AUDIT_POST_TIMEOUT", "3600") or "3600")
+CLONE_TIMEOUT = int(os.environ.get("AUDIT_CLONE_TIMEOUT", "1800") or "1800")
 
-TARGET_RE = re.compile(r"^(?P<repo>[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+)@(?P<ref>[^#\s]+)(?:#(?P<subdir>[^\s]+))?$")
+TARGET_RE = re.compile(r"^(?P<repo>[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+)@(?P<ref>[^#!\s]+)(?:#(?P<subdir>[^!\s]+))?$")
 SHA_RE = re.compile(r"^[0-9a-fA-F]{7,40}$")
 
 
@@ -46,13 +48,16 @@ def parse_targets(text: str) -> list[dict[str, str]]:
         line = raw.strip()
         if not line or line.startswith("#"):
             continue
-        match = TARGET_RE.match(line)
+        head, bang, post = line.partition("!")
+        match = TARGET_RE.match(head.strip())
         if not match:
-            raise ValueError(f"line {number}: expected owner/repo@commit[#subdir], got {line!r}")
+            raise ValueError(f"line {number}: expected owner/repo@commit[#subdir][!command], got {line!r}")
         targets.append({
             "repo": match.group("repo"),
             "ref": match.group("ref"),
             "subdir": (match.group("subdir") or "").strip("/"),
+            "post_command": post.strip() if bang else "",
+            "line": line,
         })
     if not targets:
         raise ValueError("AUDIT_TARGETS contains no targets")
@@ -282,6 +287,10 @@ def audit_one(target: dict[str, str], clone_root: Path, logs_dir: Path) -> dict[
         "build_result": "not_started",
         "build_exit_code": None,
         "build_seconds": None,
+        "post_command": target.get("post_command") or None,
+        "post_result": "not_requested" if not target.get("post_command") else "not_started",
+        "post_exit_code": None,
+        "post_seconds": None,
         "cache_get_result": "not_started",
         "lean_files": None,
         "lean_lines": None,
@@ -311,6 +320,8 @@ def audit_one(target: dict[str, str], clone_root: Path, logs_dir: Path) -> dict[
         project = find_project_dir(dest, subdir)
         if project is None:
             record["build_result"] = "no_lean_project"
+            if record["post_command"]:
+                record["post_result"] = "skipped_no_project"
             record["notes"].append(f"no lakefile.toml/lakefile.lean found (subdir={subdir or '.'})")
             write_log(f"[audit] {record['notes'][-1]}")
             record["build_seconds"] = round(time.time() - start, 1)
@@ -362,7 +373,20 @@ def audit_one(target: dict[str, str], clone_root: Path, logs_dir: Path) -> dict[
             record["build_result"] = "timeout"
         else:
             record["build_result"] = "failed"
-        log(f"[{repo}] build_result={record['build_result']} sorry={record['sorry_count']} axioms={record['axiom_decl_count']}")
+        if build_code == 0 and record["post_command"]:
+            post_start = time.time()
+            log(f"[{repo}] post command: {record['post_command']} (timeout {POST_TIMEOUT}s)")
+            post_code, post_out = run_command(["bash", "-lc", record["post_command"]], project, POST_TIMEOUT, env)
+            record["post_seconds"] = round(time.time() - post_start, 1)
+            record["post_exit_code"] = post_code
+            record["post_result"] = "success" if post_code == 0 else ("timeout" if post_code == 124 else "failed")
+            write_log(f"$ {record['post_command']}\n{post_out}\n[audit] post command exit={post_code} seconds={record['post_seconds']}")
+        elif record["post_command"]:
+            record["post_result"] = "skipped_build_failed"
+        log(
+            f"[{repo}] build_result={record['build_result']} sorry={record['sorry_count']} "
+            f"axioms={record['axiom_decl_count']} post_result={record['post_result']}"
+        )
     except Exception as exc:  # keep the run alive for the other targets
         record["build_result"] = "clone_or_setup_failed"
         record["notes"].append(str(exc))
@@ -383,8 +407,8 @@ def markdown_summary(records: list[dict[str, Any]], run_url: str) -> str:
         "",
         f"Run: {run_url}",
         "",
-        "| Repository | Commit | Build | Exit | sorry | admit | axiom decl | Lean files | Log |",
-        "|---|---|---|---:|---:|---:|---:|---:|---|",
+        "| Repository | Commit | Build | Exit | Post | sorry | admit | axiom decl | Lean files | Log |",
+        "|---|---|---|---:|---|---:|---:|---:|---:|---|",
     ]
     for r in records:
         def show(value: Any) -> str:
@@ -392,6 +416,7 @@ def markdown_summary(records: list[dict[str, Any]], run_url: str) -> str:
         commit = (r["commit"] or "-")[:10]
         lines.append(
             f"| {r['repo']} | `{commit}` | {r['build_result']} | {show(r['build_exit_code'])} "
+            f"| {r.get('post_result', 'not_requested')} "
             f"| {show(r['sorry_count'])} | {show(r['admit_count'])} | {show(r['axiom_decl_count'])} "
             f"| {show(r['lean_files'])} | `{r['log_file']}` |"
         )
@@ -408,7 +433,92 @@ def markdown_summary(records: list[dict[str, Any]], run_url: str) -> str:
     return "\n".join(lines) + "\n"
 
 
+def run_url() -> str:
+    return (
+        f"{os.environ.get('GITHUB_SERVER_URL', 'https://github.com')}/"
+        f"{os.environ.get('GITHUB_REPOSITORY', 'beli7393/yang-mills-base')}/actions/runs/"
+        f"{os.environ.get('GITHUB_RUN_ID', 'local')}"
+    )
+
+
+def write_outputs(out_dir: Path, records: list[dict[str, Any]]) -> str:
+    out_dir.mkdir(parents=True, exist_ok=True)
+    url = run_url()
+    result = {
+        "schema": "lean-audit-v2",
+        "generated_at": datetime.now(timezone.utc).replace(microsecond=0).isoformat().replace("+00:00", "Z"),
+        "run_url": url,
+        "note": "No proof is claimed complete. A green build or comparator does not make a proof claim true; sorry and axiom counts are static scans.",
+        "results": records,
+    }
+    (out_dir / "results.json").write_text(json.dumps(result, indent=2, sort_keys=False) + "\n", encoding="utf-8")
+    summary = markdown_summary(records, url)
+    (out_dir / "summary.md").write_text(summary, encoding="utf-8")
+    step_summary = os.environ.get("GITHUB_STEP_SUMMARY")
+    if step_summary:
+        with open(step_summary, "a", encoding="utf-8") as handle:
+            handle.write(summary)
+    return summary
+
+
+def matrix_mode() -> int:
+    try:
+        targets = parse_targets(TARGETS_RAW)
+    except ValueError as exc:
+        log(f"error: {exc}")
+        return 2
+    include = [
+        {"index": index, "repo": target["repo"], "line": target["line"]}
+        for index, target in enumerate(targets, start=1)
+    ]
+    print("matrix=" + json.dumps({"include": include}), flush=True)
+    return 0
+
+
+def merge_mode(source_dir: Path, out_dir: Path) -> int:
+    records: list[dict[str, Any]] = []
+    if source_dir.is_dir():
+        for result_path in sorted(source_dir.glob("**/results.json")):
+            try:
+                data = json.loads(result_path.read_text(encoding="utf-8"))
+            except (OSError, json.JSONDecodeError) as exc:
+                log(f"[merge] skipped {result_path}: {exc}")
+                continue
+            for record in data.get("results", []):
+                records.append(record)
+            logs_src = result_path.parent / "logs"
+            if logs_src.is_dir():
+                shutil.copytree(logs_src, out_dir / "logs", dirs_exist_ok=True)
+    records.sort(key=lambda r: r.get("repo", ""))
+    if not records:
+        records = [{
+            "repo": "(no results)",
+            "requested_ref": "",
+            "commit": None,
+            "build_result": "no_result_artifact",
+            "build_exit_code": None,
+            "post_result": "not_requested",
+            "sorry_count": None,
+            "admit_count": None,
+            "axiom_decl_count": None,
+            "lean_files": None,
+            "log_file": "",
+            "notes": ["No per-repository results.json artifact was found."],
+        }]
+    summary = write_outputs(out_dir, records)
+    log(summary)
+    return 0
+
+
 def main() -> int:
+    args = sys.argv[1:]
+    if args[:1] == ["--matrix"]:
+        return matrix_mode()
+    if args[:1] == ["--merge"]:
+        if len(args) != 3:
+            log("usage: lean_audit.py --merge <artifact-dir> <out-dir>")
+            return 2
+        return merge_mode(Path(args[1]), Path(args[2]))
     try:
         targets = parse_targets(TARGETS_RAW)
     except ValueError as exc:
@@ -426,25 +536,7 @@ def main() -> int:
             shutil.rmtree(clone_root / safe_name(target["repo"]), ignore_errors=True)
     finally:
         shutil.rmtree(clone_root, ignore_errors=True)
-    run_url = (
-        f"{os.environ.get('GITHUB_SERVER_URL', 'https://github.com')}/"
-        f"{os.environ.get('GITHUB_REPOSITORY', 'beli7393/yang-mills-base')}/actions/runs/"
-        f"{os.environ.get('GITHUB_RUN_ID', 'local')}"
-    )
-    result = {
-        "schema": "lean-audit-v1",
-        "generated_at": datetime.now(timezone.utc).replace(microsecond=0).isoformat().replace("+00:00", "Z"),
-        "run_url": run_url,
-        "note": "No proof is claimed complete. Build green does not mean a claim is true; stale sorry/axiom counts are static.",
-        "results": records,
-    }
-    (OUT / "results.json").write_text(json.dumps(result, indent=2, sort_keys=False) + "\n", encoding="utf-8")
-    summary = markdown_summary(records, run_url)
-    (OUT / "summary.md").write_text(summary, encoding="utf-8")
-    step_summary = os.environ.get("GITHUB_STEP_SUMMARY")
-    if step_summary:
-        with open(step_summary, "a", encoding="utf-8") as handle:
-            handle.write(summary)
+    summary = write_outputs(OUT, records)
     log(summary)
     failed = [r for r in records if r["build_result"] not in ("success",)]
     # Do not fail the workflow for a repository build failure; the JSON records it.

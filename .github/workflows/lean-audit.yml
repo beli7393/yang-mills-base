@@ -4,13 +4,19 @@ on:
   workflow_dispatch:
     inputs:
       targets:
-        description: 'One target per line: owner/repo@commit-or-ref[#project-subdir]'
+        description: 'One target per line: owner/repo@commit-or-ref[#project-subdir][!post-build-command]'
         required: true
         type: string
         default: |
           mrdouglasny/lgt@b8793cc
-          xiyin137/OSreconstruction@cf0904e#os-reconstruction
+          xiyin137/OSreconstruction@cf0904e#os-reconstruction!bash verification/check.sh comparator
           mrdouglasny/reflection-positivity@1cf7183
+          umpolungfish/yang-mills-lean4@2cf1346
+          anaxia-research/4Y-M@3f9d60d
+          ColinBundschu/mass-gap@9a93f32#lean
+          lluiseriksson/THE-ERIKSSON-PROGRAMME@cdf9415
+          guihao0728ster/Yang-Mills-Existence-Mass-Gap@1906b73
+          MathePhysics/4D_Wilson_Loop_RG@953e7d0#LEAN/CoreLean
       build_timeout_seconds:
         description: 'Timeout for lake build per repository (seconds)'
         required: false
@@ -21,14 +27,42 @@ on:
         required: false
         type: string
         default: '600'
+      post_timeout_seconds:
+        description: 'Timeout for an optional post-build command (seconds)'
+        required: false
+        type: string
+        default: '3600'
 
 permissions:
   contents: read
 
 jobs:
-  lean-audit:
+  prepare:
     runs-on: ubuntu-latest
-    timeout-minutes: 300
+    outputs:
+      matrix: ${{ steps.matrix.outputs.matrix }}
+    steps:
+      - name: Check out audit tooling
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Build target matrix
+        id: matrix
+        env:
+          AUDIT_TARGETS: ${{ inputs.targets }}
+        run: python3 .github/scripts/lean_audit.py --matrix >> "$GITHUB_OUTPUT"
+
+  audit:
+    needs: prepare
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJSON(needs.prepare.outputs.matrix) }}
     steps:
       - name: Check out audit tooling
         uses: actions/checkout@v4
@@ -45,23 +79,63 @@ jobs:
           echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
           "$HOME/.elan/bin/elan" --version
 
-      - name: Build and scan Lean projects
+      - name: Build, scan and run optional command
         env:
           GITHUB_TOKEN: ${{ github.token }}
-          AUDIT_TARGETS: ${{ inputs.targets }}
+          AUDIT_TARGETS: ${{ matrix.line }}
           AUDIT_BUILD_TIMEOUT: ${{ inputs.build_timeout_seconds }}
           AUDIT_CACHE_TIMEOUT: ${{ inputs.cache_timeout_seconds }}
+          AUDIT_POST_TIMEOUT: ${{ inputs.post_timeout_seconds }}
           AUDIT_OUT: audit-out
           GITHUB_SERVER_URL: ${{ github.server_url }}
           GITHUB_REPOSITORY: ${{ github.repository }}
           GITHUB_RUN_ID: ${{ github.run_id }}
         run: python3 .github/scripts/lean_audit.py
 
-      - name: Upload audit logs and JSON result
+      - name: Upload this repository's log and JSON result
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: lean-audit-${{ github.run_id }}
+          name: lean-audit-job-${{ matrix.index }}
           path: audit-out/
+          if-no-files-found: warn
+          retention-days: 30
+
+  merge:
+    needs: [prepare, audit]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out audit tooling
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Download per-repository results
+        if: always()
+        continue-on-error: true
+        uses: actions/download-artifact@v4
+        with:
+          pattern: lean-audit-job-*
+          path: all-artifacts
+          merge-multiple: false
+
+      - name: Merge results and build summary
+        if: always()
+        env:
+          GITHUB_SERVER_URL: ${{ github.server_url }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+          GITHUB_RUN_ID: ${{ github.run_id }}
+        run: python3 .github/scripts/lean_audit.py --merge all-artifacts merged-out
+
+      - name: Upload merged JSON result and summary
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: lean-audit-merged-${{ github.run_id }}
+          path: merged-out/
           if-no-files-found: warn
           retention-days: 30
