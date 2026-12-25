@@ -203,6 +203,28 @@ finite restricted model, but the model is not SU(2) Yang–Mills; `hU` for the
 actual SU(2) Wilson tuning remains open. The `blowupTuning` refutation and the
 conditional theorem `oneCubeEstimate_of_wilson_tuning` are unchanged.
 
+**SU(2) Wilson Gibbs setup (2026-12-25).** Report
+[`report/su2-setup.md`](su2-setup.md) and Lean file
+[`lean/GapNext/SU2Setup.lean`](../lean/GapNext/SU2Setup.lean). The file sets up
+a finite-volume SU(2) Wilson model on a 4D torus. Link values lie in SU(2)
+(unit quaternions); the finite approximation is the eight quaternion units
+`Q8`. It defines the plaquette holonomy, Wilson weight
+`exp (β * plaquetteSum)`, finite partition function as a finite sum, Gibbs
+probability, and single-link conditional kernels `condPartition`/`condKernel`.
+It proves `weight_pos`, `partition_pos`, `gibbs_sum_one`,
+`condKernel_nonneg`, `condKernel_sum_one`, the deterministic step
+`su2_classInfluence_le_budget_sum`, `su2_DSh_of_class_budget`,
+`su2_uniformBound_of_budgets`, and the strong-coupling implication
+`su2_strong_coupling_DSh`. **Build:** success in run
+[51734869156](https://github.com/beli7393/yang-mills-base/actions/runs/51734869156)
+on commit `429e476…`: `lake build` exit 0 in 21.2 s, **6 Lean files, 1031
+lines, `sorry=0`, `admit=0`, `axiom decl=0`**. The first SU2 run
+`51734343475` failed on four proof-script details; `429e476` fixed them.
+**Verdict:** the specification and non-analytic pieces are proved; the uniform
+bound `K_c ≤ α N_n` for the actual SU(2) measure and the two cluster-expansion
+hypotheses remain open. The character/cluster expansion (Gemini strategy 1)
+fits Lean first; see the arm-strategy comparison in the report.
+
 **Route A — forest/axial gauge failure test (2026-12-25).** Report
 [`report/forest-gauge.md`](forest-gauge.md) and Lean file
 [`lean/GapNext/ForestGauge.lean`](../lean/GapNext/ForestGauge.lean). On the
