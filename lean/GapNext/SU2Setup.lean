@@ -194,9 +194,10 @@ lemma condKernel_sum_one (N : ℕ) (β : ℝ) (j : LinkIdx N) (ω : Config N) :
 
 /-! ## Influence and the class-average bound -/
 
-/-- A flip observable on the finite SU(2) approximation. -/
+/-- A balanced flip observable on the finite SU(2) approximation: `+1` on
+four link values and `-1` on the other four, so its uniform mean is zero. -/
 def flipObs (g : Fin 8) : ℝ :=
-  if g = 0 then 1 else -1
+  if g.val < 4 then 1 else -1
 
 /-- The conditional mean of the flip observable for link `j`. -/
 def condFlipMean (N : ℕ) (β : ℝ) (j : LinkIdx N) : ℝ :=
