@@ -91,6 +91,7 @@ private lemma sum_indicator_eq_card_finset {α : Type*} (s : Finset α)
           exact fun hh => ha hh.1
         rw [Finset.sum_insert ha, Finset.filter_insert, if_pos h, ih, if_pos h,
           Finset.card_insert_of_notMem hnot]
+        push_cast
         ring
       · rw [Finset.sum_insert ha, Finset.filter_insert, if_neg h, ih]
         simp [h]
