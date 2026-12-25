@@ -62,8 +62,7 @@ def inv (x : SU2) : SU2 :=
     have hx : x.a ^ 2 + x.b ^ 2 + x.c ^ 2 + x.d ^ 2 = 1 := x.hnorm
     have h : x.a ^ 2 + (-x.b) ^ 2 + (-x.c) ^ 2 + (-x.d) ^ 2 =
         x.a ^ 2 + x.b ^ 2 + x.c ^ 2 + x.d ^ 2 := by ring
-    rw [h, hx]
-    rfl⟩
+    rw [h, hx]⟩
 
 /-- The Wilson character `(1/2) Re tr U = a` for the quaternion `a + bi + cj + dk`. -/
 def chi (x : SU2) : ℝ := x.a
@@ -154,7 +153,7 @@ lemma gibbs_nonneg (N : ℕ) (β : ℝ) (ω : Config N) : 0 ≤ gibbs N β ω :=
 lemma gibbs_sum_one (N : ℕ) (β : ℝ) :
     (∑ ω : Config N, gibbs N β ω) = 1 := by
   unfold gibbs
-  rw [Finset.sum_div]
+  rw [← Finset.sum_div]
   exact div_self (ne_of_gt (partition_pos N β))
 
 /-! ## Conditional kernels for one transverse link -/
@@ -190,7 +189,7 @@ lemma condKernel_nonneg (N : ℕ) (β : ℝ) (j : LinkIdx N) (ω : Config N)
 lemma condKernel_sum_one (N : ℕ) (β : ℝ) (j : LinkIdx N) (ω : Config N) :
     (∑ g : Fin 8, condKernel N β j ω g) = 1 := by
   unfold condKernel
-  rw [Finset.sum_div]
+  rw [← Finset.sum_div]
   exact div_self (ne_of_gt (condPartition_pos N β j ω))
 
 /-! ## Influence and the class-average bound -/
@@ -273,7 +272,7 @@ theorem su2_uniformBound_of_budgets (a : ℕ → ℝ) (β : ℕ → ℝ) (N : �
     (hscale : ∀ k : ℕ, (N k + 1 : ℝ) * a k ≤ ℓ)
     (hB : ∀ k, ∀ j ∈ (su2CubeData (N k) (β k)).out,
       (su2CubeData (N k) (β k)).C j ≤ su2Budget (N k) (β k) j)
-    (hclass : ∀ k c : Fin 64,
+    (hclass : ∀ (k : ℕ) (c : Fin 64),
       (∑ j ∈ (su2CubeData (N k) (β k)).out.filter
         (fun j => (su2CubeData (N k) (β k)).classOf j = c),
           su2Budget (N k) (β k) j) ≤ α * Ntrans (N k + 1)) :
