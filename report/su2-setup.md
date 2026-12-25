@@ -55,7 +55,7 @@ on commit `429e47662564a8bfd5a0e53312eef82aa76dcd3e`: `lake build` exit 0 in
 The first SU2 build, run `51734343475`, failed on four proof-script details;
 commit `429e476` fixed them.
 
-## Strong-coupling region: proved coefficient bound, missing orbit count
+## Strong-coupling region: coefficient bound and 64-class orbit count proved
 
 Run [51737411459](https://github.com/beli7393/yang-mills-base/actions/runs/51737411459)
 (commit `a0b7d294447379677f925075de4dc6d8afef62c6`) proves the first
@@ -82,23 +82,40 @@ so the uniform classical mean is zero.
   `su2_strong_coupling_conditional` proves
   `DSh (su2CubeData N β) (alphaStarSU2 (4β) (N+1))` from `SU2SmallBeta N β`
   and `SU2OrbitCountBound N β`.
-- **What is missing.** The current `su2CubeData N β` puts every torus link in
-  one class (`out = Finset.univ`, `classOf = 0`). It therefore does not prove
-  `SU2OrbitCountBound N β`; the one-class full-torus sum is far larger than
-  `10m³ - 2m²`. A cube datum with only boundary links and 64 residue classes is
-  needed to discharge this hypothesis.
-- **Build.** Success in run `51737411459`: `lake build` exit 0 in 25.5 s,
-  **7 Lean files, 1391 lines, `sorry=0`, `admit=0`, `axiom decl=0`**. Earlier
-  runs `51736395095` and `51736896797` failed only in proof-script lines of
-  `SU2Strong.lean`; commits `2039e1c` and `a0b7d29` fixed them.
+- **Old datum (false orbit count).** The old `su2CubeData N β` puts every
+  torus link in one class (`out = Finset.univ`, `classOf = 0`). It does not
+  prove `SU2OrbitCountBound N β`; the one-class full-torus sum is far larger
+  than `10m³ - 2m²`.
+- **New boundary datum.** `lean/GapNext/SU2Boundary.lean` adds
+  `su2BoundaryData N β hN`: eight boundary links times eight `Q8` values, 64
+  classes, `out = Finset.univ`, `cube = ∅`; interior links are summed out.
+  It proves the sharp change constant `boundaryD = 32`, the weight `2 * 32 = 64`,
+  and `su2_boundary_orbit_count`: each of the 64 class sums is `≤ 10m³ - 2m²`
+  for `N ≥ 3` (`SU2BoundaryLarge N := 3 ≤ N`). At `N = 2` the target is
+  `117/4`, with shortfall `64 - 117/4 = 139/4`; Lean proves this in
+  `su2_boundary_orbit_target_at_two`, `su2_boundary_orbit_shortfall_at_two`,
+  and `su2_boundary_orbit_fails_at_two`.
+- **Restated `DSh`.** `su2_boundary_strong_coupling` proves
+  `DSh (su2BoundaryData N β hN) (alphaStarSU2 (4β) (N+1))` from
+  `SU2SmallBeta N β` and `SU2BoundaryLarge N` alone, with no orbit-count
+  hypothesis. Details are in [`report/su2-strong.md`](su2-strong.md).
+- **Build.** Success in run
+  [51742711783](https://github.com/beli7393/yang-mills-base/actions/runs/51742711783)
+  on commit `4675628…`: `lake build` exit 0 in 27.9 s, **8 Lean files,
+  2142 lines, `sorry=0`, `admit=0`, `axiom decl=0`**. Earlier runs
+  `51739043853`, `51739648963`, `51740316053`, `51741123253`, and `51741926512`
+  failed only in proof-script lines of `SU2Boundary.lean`; commits `eac42be`,
+  `1338197`, `ef2cae3`, `2a0d5a5`, and `4675628` fixed them. The earlier
+  `SU2Strong.lean` build was run `51737411459`.
 
-**What this gives:** one cluster-expansion hypothesis (the single-link
-coefficient bound) is proved in the explicit small-`β` region, with constants;
-under the named orbit-count condition, the strong-coupling `DSh` theorem holds.
+**What this gives:** the single-link coefficient bound and the 64-class orbit
+count are both proved with explicit constants in the small-`β` region for
+`N ≥ 3`, so the strong-coupling `DSh` theorem holds for the boundary datum from
+`SU2SmallBeta` and `SU2BoundaryLarge` alone.
 
 **What it does not give:** a uniform `K_c ≤ α N_n` for all scales `k` is still
-open; the orbit-count hypothesis is not proved for the current cube datum; and
-the weak-coupling side is untouched. No Clay claim.
+open; the weak-coupling side is untouched; the count fails at `N = 2` with
+shortfall `139/4`. No Clay claim.
 
 ## Which arm strategy fits Lean first
 
@@ -135,9 +152,11 @@ remain later Lean targets.
   to class budgets; it is not proved at weak coupling or uniformly in `k`.
 - **Proved only at strong coupling:** the single-link influence bound
   `C_{V,j} ≤ (β_W/4) b_j/(1−3β_W)` in the explicit small-`β` region
-  `0 ≤ β ∧ β * 32(N+1)^4 ≤ 1/2`. The orbit count remains the named hypothesis
-  `SU2OrbitCountBound`, and the current one-class full-torus cube datum does
-  not satisfy it. The present model uses the eight-element quaternion
-  approximation `Q8`, not the full Haar SU(2) group.
+  `0 ≤ β ∧ β * 32(N+1)^4 ≤ 1/2`, and the 64-class boundary orbit count for
+  `N ≥ 3` (`boundaryD = 32`, class weight `64`, target `10m³−2m²`). The old
+  one-class datum has no orbit count; the new boundary datum has no leftover
+  orbit hypothesis, but needs `N ≥ 3`, and fails at `N = 2` with shortfall
+  `139/4`. The present model uses the eight-element quaternion approximation
+  `Q8`, not the full Haar SU(2) group.
 - The restricted model, the `blowupTuning` refutation, and the conditional
   theorem `oneCubeEstimate_of_wilson_tuning` remain in place. No Clay claim.
