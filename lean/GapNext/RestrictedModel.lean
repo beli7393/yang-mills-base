@@ -50,7 +50,7 @@ lemma pairInfluence_two_one : pairInfluence 2 1 = 1 / 3 := by
 
 /-- One cube datum on `Fin 2` with two boundary links `0` and `1` in class
 `0`. Both coefficients are the conditional influence of the coupled pair. -/
-def restrictedCube : CubeData 2 where
+abbrev restrictedCube : CubeData 2 where
   Link := Fin 2
   decEq := inferInstance
   cube := ∅
@@ -107,8 +107,7 @@ lemma restricted_class_sum_le (c : Fin 64) :
   · rw [← hc]
     have hf : restrictedCube.out.filter
         (fun j => restrictedCube.classOf j = (0 : Fin 64)) = restrictedCube.out := by
-      ext j
-      fin_cases j <;> simp [restrictedCube]
+      simp [restrictedCube]
     rw [hf]
     change (∑ j ∈ ({0, 1} : Finset (Fin 2)), restrictedCube.C j) ≤
       (2 / 3 : ℝ) * Ntrans 2
@@ -119,12 +118,9 @@ lemma restricted_class_sum_le (c : Fin 64) :
     norm_num [restrictedCube, pairInfluence, Ntrans]
   · have hf : restrictedCube.out.filter
         (fun j => restrictedCube.classOf j = c) = ∅ := by
-      ext j
-      fin_cases j <;> simp [restrictedCube, hc]
+      simp [restrictedCube, hc]
     rw [hf]
-    have hzero : (∑ j ∈ (∅ : Finset (Fin 2)), restrictedCube.C j) = 0 := by simp
-    rw [hzero]
-    norm_num [Ntrans]
+    simp [Ntrans]
 
 /-- **The restricted model gives `UniformAverageStep` with explicit constants
 `α = 2/3` and `ℓ = 2`.** The plan is the canonical plan; the two boundary
