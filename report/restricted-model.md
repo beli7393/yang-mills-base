@@ -41,6 +41,15 @@ Lean proves `pairZ_eq`, `pairProb_mismatch`, `pairProb_equal`,
 `lean/GapNext/RestrictedModel.lean`, all with no `sorry`. The bound is
 `K_0 = 2(a-b)/(a+b) ≤ (2/3) Ntrans 2` at `(a,b)=(2,1)`.
 
+**Build:** success in GitHub Actions run
+[51732661767](https://github.com/beli7393/yang-mills-base/actions/runs/51732661767)
+on remote commit `dc74f4fdbacf40b0c5b984262c9771a46304ce06` (target
+`beli7393/yang-mills-base@dc74f4f…#lean`): `lake build` exit 0 in 16.2 s
+(8,478 jobs), artifact `lean-audit-merged-51732661767`. Scan: **5 Lean
+files, 731 lines, `sorry=0`, `admit=0`, `axiom decl=0`**. The file
+`GapNext.RestrictedModel` built with no warning; the earlier restricted-model
+runs failed only in arithmetic proof-script lines of the new lemma.
+
 ## Comparison with the SU(2) requirement
 
 | Item | Restricted model | SU(2) Wilson requirement | Gap |
