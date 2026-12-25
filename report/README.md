@@ -43,9 +43,10 @@ Yang–Mills problem is accepted here. The problem is open.**
   hypothesis, bridge to `DSh` with `blockAlpha B alpha = (1 + (B − 1) alpha)/B`
   and uniform constant `(1 + alpha)/2`, and the conditional `OneCubeEstimate`
   theorem; `SU2BlockSystem.lean` builds the real block partition and
-  conditional kernel, proves row sums `≤ 1/4` and `DSh` with constant `5/8`
-  for `SU2SmallBeta (2M+1) β`; tuning-level contraction through crossover and
-  weak coupling is open research, honest chance about 10 percent.
+  conditional kernel, proves the volume-independent row bound `≤ 1/2` and
+  `DSh` with constant `3/4` for fixed `β₀ = 1/2048` (no `N` in the condition);
+  strong coupling is uniform in volume, and only crossover/weak coupling is
+  open research, honest chance about 10 percent.
 
 ## Builds off the cloud project
 
@@ -77,7 +78,7 @@ artifacts (`lean-audit-job-<n>`, `lean-audit-merged-51708564534`):
 - `lgt`: success (120.5 s), 31 files, 0 `sorry`, 0 axioms.
 - `OSreconstruction`: build success (2,032.2 s), 855 files, `sorry=3`
   (comparator placeholders), 0 axioms. Comparator: **strict mode failed with
-exit 1** because the runner kernel has Landlock ABI v8 and comparator landrun
+  exit 1** because the runner kernel has Landlock ABI v8 and comparator landrun
   requires v9; the unsandboxed **`--development` fallback passed** (built
   `Solution`, exported `e_to_r`, `e_to_r_osii`, `r_to_e`, Lean kernel accepted:
   `Your solution is okay!`; exit 0 in 575.9 s).
@@ -234,6 +235,19 @@ and crossover/weak coupling stay open. First run `51748118940` failed on
 proof-script details; `b23ae4b` fixed them. Details in
 [block-influence.md](block-influence.md).
 
+Volume-independent strong-coupling run
+[51752055859](https://github.com/beli7393/yang-mills-base/actions/runs/51752055859)
+(`beli7393/yang-mills-base@188f4f4…#lean`) finished `success`: `lake build`
+exit 0 in 58.4 s, artifact `lean-audit-merged-51752055859`; scan: 10 Lean
+files, 3421 lines, **`sorry=0`**, `admit=0`, `axiom decl=0`. It adds the fixed
+cutoff `β₀ = 1/2048`, `SU2BlockUniformBeta β := 0 ≤ β ∧ β ≤ β₀` with no `N`,
+local support of at most five blocks, row sums at most `alpha = 1/2` for all
+`M`, and `DSh` with uniform constant `3/4`. The old `SU2SmallBeta` lemma is
+kept for reference only. Strong coupling is now uniform in volume; the missing
+piece is only crossover and weak coupling. Runs `51751092020` and `51748118940`
+failed on proof-script details; `188f4f4` and `b23ae4b` fixed them. Details in
+[block-influence.md](block-influence.md).
+
 ## Headline findings
 
 - `mrdouglasny/lgt`: exists; GitHub Actions `lake build` success (run
@@ -285,10 +299,11 @@ proof-script details; `b23ae4b` fixed them. Details in
   coupling: named `SU2BlockContraction` plus a scale bound gives
   `OneCubeEstimate` with `blockAlpha B alpha = (1 + (B − 1) alpha)/B` and
   uniform constant `(1 + alpha)/2`; the real block system in
-  `SU2BlockSystem.lean` now proves row sums at most `1/4` and `DSh` with
-  constant `5/8` in the strong-coupling region `SU2SmallBeta (2M+1) β` in run
-  `51748905301` (`sorry=0`); the tuning-level contraction through crossover
-  and weak coupling stays open, with honest chance about 10 percent. The paper
+  `SU2BlockSystem.lean` now proves the volume-independent row bound `≤ 1/2`
+  and `DSh` with constant `3/4` for fixed `β₀ = 1/2048` (no `N`) in run
+  `51752055859` (`sorry=0`); strong coupling is uniform in volume, and only
+  the tuning-level contraction through crossover and weak coupling stays open,
+  with honest chance about 10 percent. The paper
   leaves the uniform bound open; the review is in
   [`report/uniform-bound-review.md`](uniform-bound-review.md). See
   [gaps-next.md](gaps-next.md).
