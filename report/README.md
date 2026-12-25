@@ -42,8 +42,10 @@ Yang–Mills problem is accepted here. The problem is open.**
   total-variation change of a block law, named `SU2BlockContraction`
   hypothesis, bridge to `DSh` with `blockAlpha B alpha = (1 + (B − 1) alpha)/B`
   and uniform constant `(1 + alpha)/2`, and the conditional `OneCubeEstimate`
-  theorem; uniform contraction through crossover and weak coupling is open
-  research, honest chance about 10 percent.
+  theorem; `SU2BlockSystem.lean` builds the real block partition and
+  conditional kernel, proves row sums `≤ 1/4` and `DSh` with constant `5/8`
+  for `SU2SmallBeta (2M+1) β`; tuning-level contraction through crossover and
+  weak coupling is open research, honest chance about 10 percent.
 
 ## Builds off the cloud project
 
@@ -219,6 +221,19 @@ restriction stays in place, and the `N = 2` shortfall `139/4` remains (one
 link weighs `64 > 117/4`). First run `51744801049` failed on proof-script
 details; `b52a00d` fixed them. Details in [block-influence.md](block-influence.md).
 
+Real-block-system run [51748905301](https://github.com/beli7393/yang-mills-base/actions/runs/51748905301)
+(`beli7393/yang-mills-base@b23ae4b…#lean`) finished `success`: `lake build`
+exit 0 in 44.6 s, artifact `lean-audit-merged-51748905301`; scan: 10 Lean
+files, 3138 lines, **`sorry=0`**, `admit=0`, `axiom decl=0`. It adds
+`lean/GapNext/SU2BlockSystem.lean`: block scale `R = 2`, block count
+`B = (M + 1)^4 = N_n`, block conditional kernel proved as a probability
+kernel, real block influence `d_k(x,y)`, strong-coupling row sums at most
+`1/4` for `SU2SmallBeta (2M+1) β`, and `DSh` with constant `5/8`. A numeric
+`Q8` test shows `su2Influence` increases with `β`; monotone decrease is false
+and crossover/weak coupling stay open. First run `51748118940` failed on
+proof-script details; `b23ae4b` fixed them. Details in
+[block-influence.md](block-influence.md).
+
 ## Headline findings
 
 - `mrdouglasny/lgt`: exists; GitHub Actions `lake build` success (run
@@ -269,7 +284,10 @@ details; `b52a00d` fixed them. Details in [block-influence.md](block-influence.m
   in `BlockInfluence.lean` now proves the conditional route past strong
   coupling: named `SU2BlockContraction` plus a scale bound gives
   `OneCubeEstimate` with `blockAlpha B alpha = (1 + (B − 1) alpha)/B` and
-  uniform constant `(1 + alpha)/2`; the uniform contraction through crossover
+  uniform constant `(1 + alpha)/2`; the real block system in
+  `SU2BlockSystem.lean` now proves row sums at most `1/4` and `DSh` with
+  constant `5/8` in the strong-coupling region `SU2SmallBeta (2M+1) β` in run
+  `51748905301` (`sorry=0`); the tuning-level contraction through crossover
   and weak coupling stays open, with honest chance about 10 percent. The paper
   leaves the uniform bound open; the review is in
   [`report/uniform-bound-review.md`](uniform-bound-review.md). See

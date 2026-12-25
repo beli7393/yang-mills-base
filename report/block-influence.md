@@ -1,8 +1,9 @@
 # Block influence and the road past strong coupling
 
 Date: 2026-12-25. Source: OpenAI follow-up in `arm-notes.md` (block Dobrushin
-route). Lean file:
-[`lean/GapNext/BlockInfluence.lean`](../lean/GapNext/BlockInfluence.lean).
+route). Lean files:
+[`lean/GapNext/BlockInfluence.lean`](../lean/GapNext/BlockInfluence.lean) and
+[`lean/GapNext/SU2BlockSystem.lean`](../lean/GapNext/SU2BlockSystem.lean).
 
 ## What is defined
 
@@ -43,29 +44,80 @@ For a tuning, `oneCubeEstimate_of_block_contraction` uses the uniform constant
 and the block data. `su2_DSh_of_block_contraction_uniform` states the same
 single-scale bound at `(1 + alpha) / 2`.
 
+## Real block system at strong coupling
+
+`lean/GapNext/SU2BlockSystem.lean` constructs the real block system for the
+finite-volume `Q8` SU(2) Wilson measure. For torus side `n = 2 * M + 2`
+(`N = 2 * M + 1`), it defines block scale `R = 2`, block count
+`B = (M + 1)^4 = N_n`, the block of each link, block states, the full block
+conditional kernel `blockKernel`, and proves `blockPartition_pos`,
+`blockKernel_nonneg`, and `blockKernel_sum_one`. A distinguished link in each
+block gives a Boolean boundary datum and a Boolean block observable. The
+induced `realBlockInfluence` is a `BlockInfluence B`, and `d_k(x,y)` of
+`BlockInfluence.lean` applies to it.
+
+The strong-coupling row-sum bound uses the same region `SU2SmallBeta (2 * M + 1) β`
+with no smaller region. Changing one boundary link changes `plaquetteSum` by
+at most `boundaryD = 32`. The weight ratio is at most `1 + 64 β`; the ratio of
+two block conditional laws is at most `(1 + 64 β)^2`; so the total-variation
+change is at most `(1 + 64 β)^2 - 1 ≤ 192 β`. The row sum over all other
+blocks is at most `B * 192 β ≤ 3 / 16 < 1 / 4`. Thus
+`su2_real_block_contraction_strong` proves `SU2BlockContractionAt` with
+`alpha = 1 / 4`. The real datum `su2BlockCubeData` with `realBlockDatum`
+(`M >= 1`) and the bridge give `DSh` with uniform constant
+`(1 + 1 / 4) / 2 = 5 / 8` (`su2_real_block_DSh_strong`).
+
+The tuning-level `SU2BlockContraction F S alpha` quantifies over all scales of
+a `TuningFamily`, whose coupling tends to infinity. It is not proved at strong
+coupling, and we do not claim it.
+
+## Beta outside the strong-coupling region
+
+We tested the monotone-decrease idea on the `Q8` datum numerically (a Python
+reproduction of `condFlipMean` at `trivialConfig` for torus `N = 2`, side 3).
+The values of `su2Influence` are `0` at `β = 0`, `1.80 * 10^-5` at `β = 0.001`,
+`1.80 * 10^-3` at `β = 0.01`, `0.0443` at `β = 0.05`, `0.1685` at `β = 0.1`,
+and `0.9805` at `β = 0.5`. The influence increases with `β` in this test, so
+monotone decrease is false. This is a numeric counterexample to the direction,
+not a proof that the block contraction fails. No proof is given outside the
+strong-coupling region.
+
+## End position
+
+At strong coupling, for every `M >= 1` and every `β` with
+`SU2SmallBeta (2 * M + 1) β`, the real block system is built and its row sums
+are at most `1 / 4`, so the bridge gives `DSh` with constant `5 / 8`. The
+tuning-level `SU2BlockContraction` across all scales, and any contraction at
+crossover or weak coupling, remain open research. The small-`β` restriction in
+`SU2Boundary.lean` stays in place, and the honest chance for the full SU(2)
+bound by this route is still about 10 percent.
+
 ## What this does and does not prove
 
 - **Proved:** the total-variation definition of `d_k`, the named
   `SU2BlockContraction` hypothesis, the bridge from a uniform block row-sum
   bound to `DSh` and `OneCubeEstimate`, and the constants
-  `blockAlpha B alpha` and `(1 + alpha) / 2`.
-- **Not proved:** `SU2BlockContraction` for the actual SU(2) Wilson measure.
-  The block data `SU2BlockSystem` is also an explicit input. The uniform
-  contraction bound at crossover and weak coupling is open research today.
+  `blockAlpha B alpha` and `(1 + alpha) / 2`. The real block partition and
+  conditional kernel, the induced `BlockInfluence`, and the one-scale
+  strong-coupling row bound `1 / 4` and `DSh` constant `5 / 8` are proved.
+- **Not proved:** the tuning-level `SU2BlockContraction` for the actual SU(2)
+  Wilson measure. The uniform contraction bound at crossover and weak
+  coupling is open research today.
 - **Small `beta`:** the restriction in `SU2Boundary.lean` is left in place. It
   is not removed this turn.
-- **No Clay claim.** This is a conditional bridge, not a proof of the uniform
-  bound for SU(2).
+- **No Clay claim.** This is a conditional bridge plus one strong-coupling
+  estimate, not a proof of the uniform bound for SU(2).
 
 ## Honest chance
 
-The bridge and the finite combinatorics are now formalized. The hard analytic
-input is a volume-uniform block contraction with a strict margin below `1`
-through the crossover and weak-coupling regime, while controlling gauge zero
-modes and topological sectors. My honest chance that this route closes the
-full SU(2) bound with current technology in the next five to ten years is low,
-about 10 percent. The deterministic step is ready; the nonperturbative uniform
-estimate is the open part.
+The bridge, the finite combinatorics, and the strong-coupling block kernel are
+now formalized. The hard analytic input is a volume-uniform block contraction
+with a strict margin below `1` through the crossover and weak-coupling regime,
+while controlling gauge zero modes and topological sectors. My honest chance
+that this route closes the full SU(2) bound with current technology in the next
+five to ten years is low, about 10 percent. The deterministic step and the
+strong-coupling start are ready; the nonperturbative uniform estimate is the
+open part.
 
 ## Check of the N = 2 failure in `SU2Boundary.lean`
 
@@ -89,6 +141,14 @@ case as a recorded obstruction and keep the condition `SU2BoundaryLarge N`
 ## Build
 
 GitHub Actions run
+[51748905301](https://github.com/beli7393/yang-mills-base/actions/runs/51748905301)
+on commit `b23ae4b88cbadbdfa79b400839fddc46b7a66da6`: `build_result=success`,
+`lake build` exit 0 in 44.6 s, **10 Lean files, 3138 lines, `sorry=0`,
+`admit=0`, `axiom decl=0`**. It adds the real block system file
+`SU2BlockSystem.lean`. The first run `51748118940` failed on proof-script
+details; commit `b23ae4b` fixed them.
+
+Earlier block-influence run
 [51745513882](https://github.com/beli7393/yang-mills-base/actions/runs/51745513882)
 on commit `b52a00d2ad73796f068c7075c117e03e410e599b`: `build_result=success`,
 `lake build` exit 0 in 35.8 s, **9 Lean files, 2425 lines, `sorry=0`,
