@@ -89,7 +89,8 @@ lemma abs_plaquetteSum_sub_le (N : ℕ) (ω ω' : Config N) :
 /-- For `0 ≤ x ≤ 1/2`, `exp x ≤ 1 + 2 x`. -/
 lemma exp_le_one_add_two_mul {x : ℝ} (hx0 : 0 ≤ x) (hx : x ≤ 1 / 2) :
     Real.exp x ≤ 1 + 2 * x := by
-  have hneg : 1 + (-x) ≤ Real.exp (-x) := Real.add_one_le_exp (-x)
+  have hneg : 1 + (-x) ≤ Real.exp (-x) := by
+    simpa [add_comm] using Real.add_one_le_exp (-x)
   have h1 : Real.exp x * (1 - x) ≤ 1 := by
     calc
       Real.exp x * (1 - x) ≤ Real.exp x * Real.exp (-x) :=
@@ -212,6 +213,7 @@ lemma abs_condFlipMean_le (N : ℕ) (β : ℝ) (hβ : SU2SmallBeta N β)
         rw [Finset.mul_sum]
       have hleft : (flipNeg.card : ℝ) * w g = (4 : ℝ) * w g := by
         rw [flipNeg_card]
+        norm_num
       rw [hleft]
       rw [hright] at hsum
       simpa [nsmul_eq_mul] using hsum
@@ -223,7 +225,8 @@ lemma abs_condFlipMean_le (N : ℕ) (β : ℝ) (hβ : SU2SmallBeta N β)
     have hright : (∑ g ∈ flipPos, K * Q) = (flipPos.card : ℝ) * (K * Q) := by
       simp [Finset.sum_const, nsmul_eq_mul]
     rw [hleft, hright, flipNeg_card, flipPos_card] at hsumP
-    nlinarith
+    norm_num at hsumP
+    linarith
   have hQ_le_KP : Q ≤ K * P := by
     have heach : ∀ g ∈ flipNeg, (flipPos.card : ℝ) * w g ≤ K * P := by
       intro g hg
@@ -235,6 +238,7 @@ lemma abs_condFlipMean_le (N : ℕ) (β : ℝ) (hβ : SU2SmallBeta N β)
         rw [Finset.mul_sum]
       have hleft : (flipPos.card : ℝ) * w g = (4 : ℝ) * w g := by
         rw [flipPos_card]
+        norm_num
       rw [hleft]
       rw [hright] at hsum
       simpa [nsmul_eq_mul] using hsum
@@ -246,7 +250,8 @@ lemma abs_condFlipMean_le (N : ℕ) (β : ℝ) (hβ : SU2SmallBeta N β)
     have hright : (∑ g ∈ flipNeg, K * P) = (flipNeg.card : ℝ) * (K * P) := by
       simp [Finset.sum_const, nsmul_eq_mul]
     rw [hleft, hright, flipPos_card, flipNeg_card] at hsumQ
-    nlinarith
+    norm_num at hsumQ
+    linarith
   have hmean : condFlipMean N β j = P - Q := by
     have hval_pos : ∀ g ∈ flipPos, flipObs g = 1 := by
       intro g hg
@@ -283,7 +288,7 @@ lemma abs_condFlipMean_le (N : ℕ) (β : ℝ) (hβ : SU2SmallBeta N β)
   have hbound : |P - Q| ≤ K - 1 := by
     rw [abs_le]
     constructor <;> nlinarith
-  rw [hmean, hPQ]
+  rw [hmean]
   have hKm1 : K - 1 = 2 * (β * strongD N) := by
     dsimp [K]; ring
   rw [← hKm1]
@@ -310,6 +315,7 @@ theorem su2_coefficient_bound_small_beta (N : ℕ) (β : ℝ)
     _ = β * (2 * strongD N) := by ring
     _ = (β * (2 * strongD N) / (1 - 12 * β)) * (1 - 12 * β) := by
           field_simp [hden.ne']
+          ring
     _ ≤ β * (2 * strongD N) / (1 - 12 * β) := by
           have hx0 : 0 ≤ β * (2 * strongD N) / (1 - 12 * β) := by
             positivity
@@ -331,9 +337,8 @@ def SU2OrbitCountBound (N : ℕ) (β : ℝ) : Prop :=
         2 * (((N + 1 : ℕ) : ℝ) / 2) ^ 2
 
 /-- **Conditional strong-coupling theorem.** In the explicit small-`β` region
-and under the named orbit-count condition `SU2OrbitCountBound N β` (with
-`β` fixed below), the finite SU(2) cube datum satisfies `D(N+1, alphaStarSU2)`
-with `βW = 4 β`. -/
+and under the named orbit-count condition `SU2OrbitCountBound N β`, the finite
+SU(2) cube datum satisfies `D(N+1, alphaStarSU2)` with `βW = 4 β`. -/
 theorem su2_strong_coupling_conditional (N : ℕ) (β : ℝ)
     (hβ : SU2SmallBeta N β) (horbit : SU2OrbitCountBound N β) :
     DSh (su2CubeData N β) (alphaStarSU2 (4 * β) (N + 1)) := by
