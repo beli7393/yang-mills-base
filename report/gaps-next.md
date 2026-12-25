@@ -55,15 +55,18 @@ for every Wightman continuum limit (gap-map pieces 4 and 5).
 ```lean
 theorem onebox_pressure_bound
     (X : PressureFamily) (ψ : ℝ → ℝ)
-    (hcube : OneCubeEstimate X ψ) (hstar : StarBoundOK ψ) :
+    (hcube : OneBoxOneCubeBound X ψ) (hstar : StarBoundOK ψ) :
     BaseBoxCertificate X
 ```
 
 Here `PressureFamily := ℕ → ℝ → ℝ`, `betaTop = 1/3`, `xStar = 1/28684`,
 `BaseBoxCertificate X` is `∀ b, 0 ≤ b → b ≤ betaTop → X 0 b ≤ xStar`,
-`OneCubeEstimate X ψ` is `∀ b, 0 ≤ b → b ≤ betaTop → X 0 b ≤ ψ b`, and
+`OneBoxOneCubeBound X ψ` is `∀ b, 0 ≤ b → b ≤ betaTop → X 0 b ≤ ψ b`, and
 `StarBoundOK ψ` is `∀ b, 0 ≤ b → b ≤ betaTop → ψ b ≤ xStar`. The proof is the
-transitivity step `(hcube b hb0 hb).trans (hstar b hb0 hb)`.
+transitivity step `(hcube b hb0 hb).trans (hstar b hb0 hb)`. The old placeholder
+name `OneCubeEstimate X ψ` was renamed to `OneBoxOneCubeBound X ψ` on
+2026-12-25 because `OneCubeEstimate` now names the paper's `D(n, α)` in
+`GapNext.OneCube`; see below.
 
 - **Build:** success in GitHub Actions run
   [51709652902](https://github.com/beli7393/yang-mills-base/actions/runs/51709652902)
@@ -76,14 +79,115 @@ transitivity step `(hcube b hb0 hb).trans (hstar b hb0 hb)`.
 - **What closed:** the exact conditional reduction from the one-cube estimate
   and the numeric star bound to the base-box certificate. Only that reduction
   is machine-checked; the theorem assumes both hypotheses.
-- **What remains:** `OneCubeEstimate X ψ` is not proved for the actual 4D
+- **What remains:** `OneBoxOneCubeBound X ψ` is not proved for the actual 4D
   SU(2) lattice pressure, and no specific `ψ` or analytic estimate is
   constructed. `StarBoundOK ψ` is also a hypothesis here; the numeric
   `1/28684` inequality lives in Anaxia's `StarCert.lean`, not in this file.
 - **Next missing step:** take Anaxia's `starBound_third` / `certificate_third`
   (or restate its star bound) as a concrete `ψ` with `StarBoundOK ψ`, then
-  attack the actual analytic input `OneCubeEstimate` (the one-cube
-  Dobrushin–Shlosman estimate uniform along the continuum tuning).
+  attack the actual analytic input (the one-cube Dobrushin–Shlosman estimate
+  uniform along the continuum tuning).
+
+### The `OneCubeEstimate` gate: exact statement and sub-lemmas (2026-12-25)
+
+**Source choice.** Earlier `GapNext.OneBox` used the placeholder
+`OneCubeEstimate X ψ := ∀ b ∈ [0, 1/3], X 0 b ≤ ψ b`. That is not the one-cube
+estimate of the papers. The selected exact version is `D(n, α)` from
+**Deep Bhattacharjee, Ushashi Bhattacharya, James Montgomery Lockwood and
+Tristan Romanov, “One Cube Estimate Implies the Yang–Mills Mass Gap”
+(hexagon:2610.00341v3), Section X, Definition 42, Theorem 43, Theorem 45, and
+Section X.G item (D), p. 34**. The Anaxia companion `4Y-M` uses a one-cube datum
+`(M°)` (`ψ_T ≤ 1/4097`); this report uses `D(n, α)` as the paper version.
+
+**Statement in Lean.** File [`lean/GapNext/OneCube.lean`](../lean/GapNext/OneCube.lean)
+(imported by `lean/GapNext.lean`):
+
+```lean
+noncomputable def Ntrans (n : ℕ) : ℝ := ((n : ℝ) / 2) ^ 4
+
+structure CubeData (n : ℕ) where
+  Link : Type
+  [decEq : DecidableEq Link]
+  cube : Finset Link              -- V
+  out : Finset Link               -- A \ V
+  hout_disjoint : Disjoint cube out
+  classOf : Link → Fin 64         -- class modulo 2Z^4
+  C : Link → ℝ                    -- C_{V,j}
+  C_nonneg : ∀ j, 0 ≤ C j
+
+noncomputable def CubeData.classInfluence {n : ℕ} (D : CubeData n) (c : Fin 64) : ℝ :=
+  letI := D.decEq
+  ∑ j ∈ D.out.filter (fun j => D.classOf j = c), D.C j
+
+def DSh {n : ℕ} (D : CubeData n) (α : ℝ) : Prop :=
+  ∀ c : Fin 64, D.classInfluence c ≤ α * Ntrans n
+
+structure TuningFamily where
+  a : ℕ → ℝ                       -- spacing, a k > 0, a k → 0
+  β : ℕ → ℝ                       -- coupling, β k → ∞
+  n : ℕ → ℕ                       -- even cube side, n k ≥ 2
+  hn : ∀ k, 2 ≤ n k
+  heven : ∀ k, Even (n k)
+  ha_pos : ∀ k, 0 < a k
+  ha_zero : ∀ ε : ℝ, 0 < ε → ∃ K : ℕ, ∀ k : ℕ, K ≤ k → a k < ε
+  hβ_unbounded : ∀ B : ℝ, ∃ K : ℕ, ∀ k : ℕ, K ≤ k → B ≤ β k
+  data : ∀ k : ℕ, CubeData (n k)
+
+def OneCubeEstimate (F : TuningFamily) : Prop :=
+  ∃ α ℓ : ℝ, 0 < α ∧ α < 1 ∧ 0 < ℓ ∧
+    ∀ k : ℕ, DSh (F.data k) α ∧ (F.n k : ℝ) * F.a k ≤ ℓ
+```
+
+This is abstract about the Wilson Gibbs measure: the file does not construct
+the SU(2) specification, the transfer matrix, or the continuum limit. It also
+defines `physicalGap α ℓ = log(1/α)/(2ℓ)`, `alphaStar c0 n =
+c0/(1−12c0)(20/n−8/n²)`, `alphaStarSU2 βW n = βW/(1−3βW)(5/n−2/n²)`, and
+`IsWilsonTuning F` (`β k = βW k/4`, `βW k ≥ 0`).
+
+**Sub-lemmas (12 named).** 11 closed; 1 open.
+
+| # | Name in `OneCube.lean` | Status |
+|---:|---|---|
+| 1 | `Ntrans_pos` | closed |
+| 2 | `classInfluence_nonneg` | closed |
+| 3 | `coeff_le_of_DSh` | closed |
+| 4 | `alphaStar_pos` | closed |
+| 5 | `alphaStarSU2_lt_one` | closed |
+| 6 | `class_bound_of_coefficient_bound` | closed (conditional arithmetic of Prop. 68) |
+| 7 | `physicalGap_pos` | closed |
+| 8 | `physicalGap_le_latticeGap_div` | closed |
+| 9 | `oneCubeEstimate_of_uniform_bounds` | closed |
+| 10 | `oneCubeEstimate_class_bound` | closed |
+| 11 | `strong_coupling_DSh` | closed, conditional on an unformalized single-link coefficient bound and orbit count |
+| 12 | `oneCubeEstimate_of_wilson_tuning` | **not closed**; explicit `sorry` |
+
+Sub-lemma 12 needs a uniform bound on the Dobrushin–Shlosman class sums
+`K_c = ∑_{j∈c\V} C_{V,j}` along `β = β(a) → ∞` with fixed `α < 1` and
+`n a ≤ ℓ`. Sub-lemma 11 assumes `C_{V,j} ≤ (β_W/4) b_j/(1−3β_W)` and
+`∑_{j∈c\V} b_j ≤ 10m³−2m²`; those hypotheses are not proved here for the
+Wilson measure.
+
+- **Build (final green run):** [51722013871](https://github.com/beli7393/yang-mills-base/actions/runs/51722013871)
+on remote commit `0bb4600bc4da56940b3951c8758116cfc76b3e0d`, target
+`beli7393/yang-mills-base@0bb4600…#lean`: `lake build` exit 0 in 10.8 s
+(8,478 jobs, cache hit), artifact `lean-audit-merged-51722013871`. Scan:
+**3 Lean files, 360 lines, `sorry=1`, `admit=0`, `axiom decl=0`**. The one
+`sorry` is `oneCubeEstimate_of_wilson_tuning`; there is also one unused
+variable warning (`hc0`). Earlier runs on the same file failed on notation
+and arithmetic tactic errors (and one namespace clash with the old `OneBox`
+placeholder); those are fixed. The build does not make the open estimate true.
+
+**Next missing steps in order.**
+1. Formalize the SU(2) Wilson Gibbs specification and prove the single-link
+   influence bound `C_{V,j} ≤ (β_W/4) b_j/(1−3β_W)` and the orbit count
+   `∑_{j∈c\V} b_j ≤ 10m³−2m²`, to discharge the hypotheses of
+   `strong_coupling_DSh` and obtain `D(n, α̂_n)` at strong coupling.
+2. Prove the uniform cube estimate `D(n_k, α)` along the continuum tuning
+   `β = β(a) → ∞`, with fixed `α < 1` and `n_k a_k ≤ ℓ`. This is the open
+   `sorry`; it is equivalent to the missing analytic input for the mass gap.
+3. Formalize the transfer-matrix spectral gap `log(1/α)/(2n)` (Theorem 43)
+   and the continuum physical gap `m_* = log(1/α)/(2ℓ)` (Theorem 45), then
+   connect the resulting Euclidean data to OS reconstruction.
 
 ## 2. OSreconstruction: Euclidean-to-Wightman reconstruction
 
