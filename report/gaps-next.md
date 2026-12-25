@@ -182,6 +182,27 @@ files, 577 lines). Sub-lemma 11 still assumes
 `C_{V,j} ≤ (β_W/4) b_j/(1−3β_W)` and `∑_{j∈c\V} b_j ≤ 10m³−2m²`; those
 hypotheses are not proved here for the Wilson measure.
 
+**Restricted model with a proved uniform average (2026-12-25).** Report
+[`report/restricted-model.md`](restricted-model.md) and Lean file
+[`lean/GapNext/RestrictedModel.lean`](../lean/GapNext/RestrictedModel.lean).
+The model keeps `n = 2` fixed (`Ntrans 2 = 1`) and couples two binary
+transverse links with Gibbs weights `2` for equal states and `1` for unequal
+states (`Z = 6`). The conditional influence is `(2-1)/(2+1) = 1/3`; the two
+boundary links give class sum `K_0 = 2/3`. The tuning uses `n_k = 2`,
+`a_k = 1/(k+1)`, `β_k = k`, and `βW_k = 4k`. Lean proves
+`restrictedTuning_isWilson`, `restricted_class_sum_le`,
+`restricted_uniformAverageStep` (with `α = 2/3`, `ℓ = 2`), and
+`restricted_OneCubeEstimate`. **Build:** success in run
+[51732661767](https://github.com/beli7393/yang-mills-base/actions/runs/51732661767)
+on commit `dc74f4f…`: `lake build` exit 0 in 16.2 s, **5 Lean files, 731
+lines, `sorry=0`, `admit=0`, `axiom decl=0`**. Earlier restricted-model runs
+`51730663056`, `51731201503`, `51731681923`, and `51732168549` failed only in
+proof-script lines of `restricted_class_sum_le`; commits `a1e7a56`, `1b918cc`,
+`73179db`, and `dc74f4f` fixed them. **Verdict:** the bound is proved for this
+finite restricted model, but the model is not SU(2) Yang–Mills; `hU` for the
+actual SU(2) Wilson tuning remains open. The `blowupTuning` refutation and the
+conditional theorem `oneCubeEstimate_of_wilson_tuning` are unchanged.
+
 **Route A — forest/axial gauge failure test (2026-12-25).** Report
 [`report/forest-gauge.md`](forest-gauge.md) and Lean file
 [`lean/GapNext/ForestGauge.lean`](../lean/GapNext/ForestGauge.lean). On the
