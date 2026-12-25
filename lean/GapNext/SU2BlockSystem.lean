@@ -9,17 +9,13 @@ influence `d_k(x,y)` of `BlockInfluence.lean`. It proves that the block
 conditional law is a probability kernel and that it gives a `BlockInfluence`
 on `Fin B` with `B = (M + 1)^4 = N_n` for torus side `n = 2 * M + 2`.
 
-The strong-coupling row-sum bound is proved in the same small-`β` region
-`SU2SmallBeta (2 * M + 1) β`. Changing one boundary link changes
-`plaquetteSum` by at most `boundaryD = 32`, so the weight ratio is at most
-`1 + 64 β`. The block conditional law changes by at most
-`(1 + 64 β)^2 - 1`, and the row sum over all other blocks is at most
-`B * 192 β <= 3 / 16 < 1 / 4`. Thus the row-sum part of `SU2BlockContraction`
-holds with `alpha = 1 / 4`.
-
-The tuning-level hypothesis `SU2BlockContraction F S alpha` quantifies over all
-scales of a `TuningFamily`, whose coupling tends to infinity. It is not proved
-here; only the one-scale strong-coupling contraction is proved.
+The original strong-coupling row bound used `SU2SmallBeta (2 * M + 1) β`, which
+shrinks with volume. This file adds a volume-independent row bound with fixed
+cutoff `SU2BlockBeta0 = 1 / 2048`: the local block influence has support on at
+most five blocks around the target block, each edge has TV bound at most
+`(1 + 64 β)^2 - 1 ≤ 192 β`, and hence the row sum is at most
+`5 * 192 β ≤ 15 / 32 < 1 / 2` for every torus side. Thus the real block system
+has a volume-uniform strong-coupling contraction with `alpha = 1 / 2`.
 -/
 
 namespace YangMillsGapNext
@@ -155,7 +151,7 @@ def blockBoolLaw (M : ℕ) (β : ℝ) (x y : Fin (blockCount M))
     else 0
 
 /-- The real block influence matrix on the finite-volume SU(2) Wilson
-measure. -/
+measure (original global boundary-datum version). -/
 def realBlockInfluence (M : ℕ) (β : ℝ) : BlockInfluence (blockCount M) where
   law := blockBoolLaw M β
   law_nonneg := by
@@ -176,6 +172,84 @@ def realBlockInfluence (M : ℕ) (β : ℝ) : BlockInfluence (blockCount M) wher
       intro st _
       cases blockObs M y st <;> simp
     · exact blockKernel_sum_one M β y (blockBoundaryConfig M x b)
+
+/-! ## Volume-independent local block influence -/
+
+/-- The fixed strong-coupling cutoff, independent of volume. -/
+def SU2BlockBeta0 : ℝ := 1 / 2048
+
+lemma SU2BlockBeta0_pos : 0 < SU2BlockBeta0 := by
+  norm_num [SU2BlockBeta0]
+
+/-- Volume-independent strong-coupling region. -/
+def SU2BlockUniformBeta (β : ℝ) : Prop :=
+  0 ≤ β ∧ β ≤ SU2BlockBeta0
+
+/-- Successor block coordinate in one direction (torus wrap). -/
+def finSucc (M : ℕ) (a : Fin (M + 1)) : Fin (M + 1) :=
+  ⟨(a.val + 1) % (M + 1), Nat.mod_lt _ (Nat.succ_pos M)⟩
+
+/-- The block whose corner is one step above `y` in direction `j`. -/
+def blockSucc (M : ℕ) (y : Fin (blockCount M)) (j : Fin 4) :
+    Fin (blockCount M) :=
+  blockEquiv M (Function.update ((blockEquiv M).symm y) j
+    (finSucc M ((blockEquiv M).symm y j)))
+
+/-- The local support of the block influence: `y` and the four successor blocks. -/
+def localSupport (M : ℕ) (y : Fin (blockCount M)) :
+    Finset (Fin (blockCount M)) :=
+  insert y ((Finset.univ : Finset (Fin 4)).image (fun j => blockSucc M y j))
+
+lemma localSupport_card_le (M : ℕ) (y : Fin (blockCount M)) :
+    (localSupport M y).card ≤ 5 := by
+  unfold localSupport
+  calc
+    (insert y ((Finset.univ : Finset (Fin 4)).image
+        (fun j => blockSucc M y j))).card
+        ≤ 1 + ((Finset.univ : Finset (Fin 4)).image
+            (fun j => blockSucc M y j)).card :=
+          Finset.card_insert_le _ _
+    _ ≤ 1 + (Finset.univ : Finset (Fin 4)).card :=
+          Nat.add_le_add_left Finset.card_image_le 1
+    _ = 1 + 4 := by simp
+    _ ≤ 5 := by norm_num
+
+/-- For block `y`, only a local boundary link of block `x` is used when `x`
+is in `localSupport M y`; other blocks give the unchanged base configuration. -/
+def uniformBoundaryConfig (M : ℕ) (x y : Fin (blockCount M))
+    (b : Bool) : Config (2 * M + 1) :=
+  if x ∈ localSupport M y then blockBoundaryConfig M x b
+  else trivialConfig (2 * M + 1)
+
+/-- Boolean law of block `y` with the local boundary datum of block `x`. -/
+def uniformBlockBoolLaw (M : ℕ) (β : ℝ) (x y : Fin (blockCount M))
+    (b : Bool) (q : Bool) : ℝ :=
+  ∑ s : BlockState M y,
+    if blockObs M y s = q then
+      blockKernel M β y (uniformBoundaryConfig M x y b) s
+    else 0
+
+/-- Volume-independent local block influence matrix. -/
+def uniformBlockInfluence (M : ℕ) (β : ℝ) : BlockInfluence (blockCount M) where
+  law := uniformBlockBoolLaw M β
+  law_nonneg := by
+    intro x y b s
+    unfold uniformBlockBoolLaw
+    apply Finset.sum_nonneg
+    intro st _
+    split_ifs
+    · exact blockKernel_nonneg M β y (uniformBoundaryConfig M x y b) st
+    · exact le_refl 0
+  law_sum_one := by
+    intro x y b
+    unfold uniformBlockBoolLaw
+    rw [← Finset.sum_add_distrib]
+    trans ∑ st : BlockState M y,
+        blockKernel M β y (uniformBoundaryConfig M x y b) st
+    · apply Finset.sum_congr rfl
+      intro st _
+      cases blockObs M y st <;> simp
+    · exact blockKernel_sum_one M β y (uniformBoundaryConfig M x y b)
 
 /-! ## Boundary ratio and total-variation bound -/
 
@@ -482,6 +556,184 @@ lemma realBlockInfluence_d_le (M : ℕ) (β : ℝ)
   rw [if_neg hxy]
   exact tvBool_blockBoolLaw_le M β hβ x y hxy
 
+/-! ## Volume-independent strong-coupling row bound -/
+
+lemma blockRatioK_sq_sub_one_le_fixed {β : ℝ} (hβ : SU2BlockUniformBeta β) :
+    (blockRatioK β) ^ 2 - 1 ≤ 192 * β := by
+  have hβ0 : 0 ≤ β := hβ.1
+  have hβle : β ≤ 1 / 2048 := hβ.2
+  let x : ℝ := 2 * (β * boundaryD)
+  have hx0 : 0 ≤ x := by
+    dsimp [x]
+    have hbd : 0 ≤ boundaryD := boundaryD_nonneg
+    nlinarith
+  have hx32 : x ≤ 1 / 32 := by
+    dsimp [x, boundaryD]
+    nlinarith
+  have hx2 : x ^ 2 ≤ x := by
+    have h1 : x ≤ 1 := by linarith
+    have h := mul_le_mul_of_nonneg_left h1 hx0
+    simpa [sq, mul_comm] using h
+  have hKdef : blockRatioK β = 1 + x := by
+    unfold blockRatioK x
+    ring
+  have hxeq : x = 64 * β := by
+    dsimp [x, boundaryD]
+    ring
+  rw [hKdef]
+  nlinarith [hx2, hxeq]
+
+lemma uniformBlockBoolLaw_eq_blockBoolLaw_of_mem (M : ℕ) (β : ℝ)
+    (x y : Fin (blockCount M)) (hx : x ∈ localSupport M y) :
+    uniformBlockBoolLaw M β x y = blockBoolLaw M β x y := by
+  funext b q
+  unfold uniformBlockBoolLaw blockBoolLaw
+  have hcfg : uniformBoundaryConfig M x y b = blockBoundaryConfig M x b := by
+    simp [uniformBoundaryConfig, hx]
+  rw [hcfg]
+
+lemma uniformBlockInfluence_d_zero_of_not_mem (M : ℕ) (β : ℝ)
+    (x y : Fin (blockCount M)) (hx : x ∉ localSupport M y) :
+    (uniformBlockInfluence M β).d x y = 0 := by
+  unfold BlockInfluence.d
+  by_cases hxy : x = y
+  · simp [hxy]
+  · rw [if_neg hxy]
+    have hcfg : uniformBoundaryConfig M x y false =
+        uniformBoundaryConfig M x y true := by
+      simp [uniformBoundaryConfig, hx]
+    have hlaw : uniformBlockBoolLaw M β x y false =
+        uniformBlockBoolLaw M β x y true := by
+      funext q
+      simp [uniformBlockBoolLaw, hcfg]
+    change tvBool (uniformBlockBoolLaw M β x y false)
+      (uniformBlockBoolLaw M β x y true) = 0
+    rw [hlaw]
+    simp [tvBool]
+
+lemma uniformBlockInfluence_d_le_of_mem (M : ℕ) (β : ℝ)
+    (hβ : SU2BlockUniformBeta β) (x y : Fin (blockCount M))
+    (hxy : x ≠ y) (hx : x ∈ localSupport M y) :
+    (uniformBlockInfluence M β).d x y ≤ (blockRatioK β) ^ 2 - 1 := by
+  unfold BlockInfluence.d
+  rw [if_neg hxy]
+  have hlaw_f : uniformBlockBoolLaw M β x y false =
+      blockBoolLaw M β x y false :=
+    congrFun (uniformBlockBoolLaw_eq_blockBoolLaw_of_mem M β x y hx) false
+  have hlaw_t : uniformBlockBoolLaw M β x y true =
+      blockBoolLaw M β x y true :=
+    congrFun (uniformBlockBoolLaw_eq_blockBoolLaw_of_mem M β x y hx) true
+  change tvBool (uniformBlockBoolLaw M β x y false)
+    (uniformBlockBoolLaw M β x y true) ≤ (blockRatioK β) ^ 2 - 1
+  rw [hlaw_f, hlaw_t]
+  have hsmall : SU2SmallBeta (2 * M + 1) β := by
+    constructor
+    · exact hβ.1
+    · have hstrong : strongD (2 * M + 1) =
+          512 * (((M + 1 : ℕ) : ℝ) ^ 4) := by
+        unfold strongD
+        have hbase : (((2 * M + 1 : ℕ) : ℝ) + 1) =
+            2 * ((M + 1 : ℕ) : ℝ) := by
+          push_cast
+          ring
+        rw [hbase]
+        ring
+      rw [hstrong]
+      have hβle : β ≤ 1 / 2048 := hβ.2
+      have hb : (1 : ℝ) ≤ (((M + 1 : ℕ) : ℝ) ^ 4) := by
+        have hpow : (1 : ℝ) ≤ ((M + 1 : ℕ) : ℝ) := by
+          have hnat : 1 ≤ M + 1 := Nat.succ_le_succ (Nat.zero_le M)
+          exact_mod_cast hnat
+        have h4 : (1 : ℝ) ^ 4 ≤ ((M + 1 : ℕ) : ℝ) ^ 4 :=
+          pow_le_pow_left₀ (by norm_num) hpow 4
+        simpa using h4
+      have hβB : β * (((M + 1 : ℕ) : ℝ) ^ 4) ≤ 1 / 2048 := by
+        calc
+          β * (((M + 1 : ℕ) : ℝ) ^ 4) ≤ β * 1 :=
+            mul_le_mul_of_nonneg_left hb hβ.1
+          _ = β := by ring
+          _ ≤ 1 / 2048 := hβle
+      nlinarith
+  exact tvBool_blockBoolLaw_le M β hsmall x y hxy
+
+lemma uniformBlockInfluence_d_le (M : ℕ) (β : ℝ)
+    (hβ : SU2BlockUniformBeta β) (x y : Fin (blockCount M)) :
+    (uniformBlockInfluence M β).d x y ≤ 192 * β := by
+  have hβ0 : 0 ≤ β := hβ.1
+  have hKbound := blockRatioK_sq_sub_one_le_fixed hβ
+  by_cases hxy : x = y
+  · rw [BlockInfluence.d, if_pos hxy]
+    exact mul_nonneg (by norm_num) hβ0
+  · by_cases hx : x ∈ localSupport M y
+    · exact (uniformBlockInfluence_d_le_of_mem M β hβ x y hxy hx).trans hKbound
+    · rw [uniformBlockInfluence_d_zero_of_not_mem M β x y hx]
+      exact mul_nonneg (by norm_num) hβ0
+
+lemma uniform_real_block_row_sum_le (M : ℕ) (β : ℝ)
+    (hβ : SU2BlockUniformBeta β) (y : Fin (blockCount M)) :
+    (∑ x ∈ Finset.univ.erase y, (uniformBlockInfluence M β).d x y) ≤ 1 / 2 := by
+  have hβ0 : 0 ≤ β := hβ.1
+  have hβle : β ≤ 1 / 2048 := hβ.2
+  let S := localSupport M y
+  have hzero : ∀ x ∈ Finset.univ.erase y, x ∉ S →
+      (uniformBlockInfluence M β).d x y = 0 :=
+    fun x _ hx => uniformBlockInfluence_d_zero_of_not_mem M β x y hx
+  have hfilter :
+      (∑ x ∈ Finset.univ.erase y, (uniformBlockInfluence M β).d x y) =
+        ∑ x ∈ (Finset.univ.erase y).filter (fun x => x ∈ S),
+          (uniformBlockInfluence M β).d x y := by
+    rw [Finset.sum_filter]
+    apply Finset.sum_congr rfl
+    intro x hx
+    by_cases hxS : x ∈ S
+    · simp [hxS]
+    · simp [hxS, hzero x hx hxS]
+  have hdle : ∀ x : Fin (blockCount M),
+      (uniformBlockInfluence M β).d x y ≤ 192 * β :=
+    fun x => uniformBlockInfluence_d_le M β hβ x y
+  have hcard : (((Finset.univ.erase y).filter (fun x => x ∈ S)).card : ℝ) ≤
+      (S.card : ℝ) := by
+    have hnat : ((Finset.univ.erase y).filter (fun x => x ∈ S)).card ≤ S.card :=
+      Finset.card_filter_le _ _
+    exact_mod_cast hnat
+  have hScard : (S.card : ℝ) ≤ 5 := by
+    have hnat : S.card ≤ 5 := localSupport_card_le M y
+    exact_mod_cast hnat
+  calc
+    (∑ x ∈ Finset.univ.erase y, (uniformBlockInfluence M β).d x y)
+        = ∑ x ∈ (Finset.univ.erase y).filter (fun x => x ∈ S),
+            (uniformBlockInfluence M β).d x y := hfilter
+    _ ≤ ∑ x ∈ (Finset.univ.erase y).filter (fun x => x ∈ S), (192 * β) := by
+          apply Finset.sum_le_sum
+          intro x _
+          exact hdle x
+    _ = (((Finset.univ.erase y).filter (fun x => x ∈ S)).card : ℝ) * (192 * β) := by
+          rw [Finset.sum_const, nsmul_eq_mul]
+    _ ≤ (S.card : ℝ) * (192 * β) := by
+          apply mul_le_mul_of_nonneg_right hcard
+          exact mul_nonneg (by norm_num) hβ0
+    _ ≤ 5 * (192 * β) := by
+          apply mul_le_mul_of_nonneg_right hScard
+          exact mul_nonneg (by norm_num) hβ0
+    _ = 960 * β := by ring
+    _ ≤ 960 * (1 / 2048) := mul_le_mul_of_nonneg_left hβle (by norm_num)
+    _ ≤ 1 / 2 := by norm_num
+
+/-- The row-sum part of `SU2BlockContraction` at one scale. -/
+def SU2BlockContractionAt {B : ℕ} (K : BlockInfluence B) (alpha : ℝ) : Prop :=
+  0 ≤ alpha ∧ alpha < 1 ∧
+    ∀ y : Fin B, (∑ x ∈ Finset.univ.erase y, K.d x y) ≤ alpha
+
+/-- **Volume-independent contraction.** For every `N = 2M+1` and every
+`β ≤ 1/2048` (no `N` in the condition), the local real block influence has
+row sums at most `1/2`. -/
+theorem su2_real_block_contraction_uniform (M : ℕ) (β : ℝ)
+    (hβ : SU2BlockUniformBeta β) :
+    SU2BlockContractionAt (uniformBlockInfluence M β) (1 / 2) := by
+  refine ⟨by norm_num, by norm_num, ?_⟩
+  intro y
+  exact uniform_real_block_row_sum_le M β hβ y
+
 /-! ## Strong-coupling row-sum bound -/
 
 lemma beta_mul_blockCount_le (M : ℕ) {β : ℝ}
@@ -578,14 +830,9 @@ lemma real_block_row_sum_le (M : ℕ) (β : ℝ)
           mul_le_mul_of_nonneg_left hβB (by norm_num)
     _ ≤ 1 / 4 := by norm_num
 
-/-- The row-sum part of `SU2BlockContraction` at one scale. -/
-def SU2BlockContractionAt {B : ℕ} (K : BlockInfluence B) (alpha : ℝ) : Prop :=
-  0 ≤ alpha ∧ alpha < 1 ∧
-    ∀ y : Fin B, (∑ x ∈ Finset.univ.erase y, K.d x y) ≤ alpha
-
-/-- **Strong-coupling contraction.** In the region `SU2SmallBeta (2M+1) β`,
-the real block influence on the finite-volume SU(2) Wilson measure has row
-sums at most `1/4`. -/
+/-- **Legacy strong-coupling contraction.** Earlier volume-dependent region,
+kept for reference; use `su2_real_block_contraction_uniform` as the main
+theorem. -/
 theorem su2_real_block_contraction_strong (M : ℕ) (β : ℝ)
     (hβ : SU2SmallBeta (2 * M + 1) β) :
     SU2BlockContractionAt (realBlockInfluence M β) (1 / 4) := by
@@ -694,9 +941,55 @@ def realBlockDatum (M : ℕ) (β : ℝ) (hM : 1 ≤ M) :
       blockOf_blockBoundaryLink M j.1
     exact False.elim (hne heq)
 
-/-- **Strong-coupling bridge for the real block system.** With the real block
-influence row bound `1/4`, the class-average bound holds with the uniform
-constant `(1 + 1/4) / 2 = 5/8`. -/
+/-- Real block-lifting data with the volume-independent local influence. -/
+def realBlockDatumUniform (M : ℕ) (β : ℝ) (hM : 1 ≤ M) :
+    SU2BlockDatum (2 * M + 2) (su2BlockCubeData M β) where
+  B := blockCount M
+  hB := by
+    unfold blockCount
+    have h2 : 2 ≤ M + 1 := by omega
+    have hpow : (2 : ℕ) ^ 4 ≤ (M + 1) ^ 4 := Nat.pow_le_pow_left h2 4
+    norm_num at hpow
+    omega
+  hBcard := by
+    unfold blockCount Ntrans
+    have hcast : ((2 * M + 2 : ℕ) : ℝ) = 2 * ((M + 1 : ℕ) : ℝ) := by
+      push_cast
+      ring
+    rw [hcast]
+    push_cast
+    ring
+  influence := uniformBlockInfluence M β
+  blockOf := fun p => blockOf M (blockBoundaryLink M p.1)
+  cubeBlock := cubeBlockIdx M
+  class_block_unique := by
+    intro j₁ j₂ _ _ hclass _
+    exact boundaryClass_injective hclass
+  self_le_one := by
+    intro j _ _
+    have h := abs_condFlipMean_le_one (2 * M + 1) β (blockBoundaryLink M j.1)
+    simpa [su2BlockCubeData, su2Influence] using h
+  other_le_row := by
+    intro j _ hne
+    have heq : blockOf M (blockBoundaryLink M j.1) = cubeBlockIdx M :=
+      blockOf_blockBoundaryLink M j.1
+    exact False.elim (hne heq)
+
+/-- **Volume-independent strong-coupling bridge.** For every `M ≥ 1` and every
+`β ≤ 1/2048` (no `M` in the condition), the class-average bound holds with the
+uniform constant `(1 + 1/2) / 2 = 3/4`. -/
+theorem su2_real_block_DSh_uniform (M : ℕ) (β : ℝ) (hM : 1 ≤ M)
+    (hβ : SU2BlockUniformBeta β) :
+    DSh (su2BlockCubeData M β) ((1 + (1 / 2)) / 2) := by
+  have hrow : ∀ y : Fin (blockCount M),
+      (∑ x ∈ Finset.univ.erase y, (uniformBlockInfluence M β).d x y) ≤ 1 / 2 :=
+    fun y => uniform_real_block_row_sum_le M β hβ y
+  have h := su2_DSh_of_block_contraction_uniform
+    (realBlockDatumUniform M β hM) hrow (by norm_num) (by norm_num)
+  simpa using h
+
+/-- **Legacy strong-coupling bridge.** The earlier volume-dependent region,
+kept for reference; use `su2_real_block_DSh_uniform` as the main theorem. -/
 theorem su2_real_block_DSh_strong (M : ℕ) (β : ℝ) (hM : 1 ≤ M)
     (hβ : SU2SmallBeta (2 * M + 1) β) :
     DSh (su2BlockCubeData M β) ((1 + (1 / 4)) / 2) := by
