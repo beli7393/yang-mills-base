@@ -185,6 +185,22 @@ lemma SU2BlockBeta0_pos : 0 < SU2BlockBeta0 := by
 def SU2BlockUniformBeta (β : ℝ) : Prop :=
   0 ≤ β ∧ β ≤ SU2BlockBeta0
 
+/-- The only boundary hypothesis needed by the ratio estimates: `β ≥ 0` and
+`β * boundaryD ≤ 1 / 2`, with no volume in the condition. -/
+def SU2BlockBoundarySmall (β : ℝ) : Prop :=
+  0 ≤ β ∧ β * boundaryD ≤ 1 / 2
+
+lemma su2SmallBeta_boundarySmall {N : ℕ} {β : ℝ}
+    (hβ : SU2SmallBeta N β) : SU2BlockBoundarySmall β :=
+  ⟨hβ.1, beta_boundaryD_le N β hβ⟩
+
+lemma su2BlockUniformBeta_boundarySmall {β : ℝ}
+    (hβ : SU2BlockUniformBeta β) : SU2BlockBoundarySmall β := by
+  refine ⟨hβ.1, ?_⟩
+  have hle : β ≤ 1 / 2048 := hβ.2
+  unfold boundaryD
+  nlinarith
+
 /-- Successor block coordinate in one direction (torus wrap). -/
 def finSucc (M : ℕ) (a : Fin (M + 1)) : Fin (M + 1) :=
   ⟨(a.val + 1) % (M + 1), Nat.mod_lt _ (Nat.succ_pos M)⟩
@@ -206,12 +222,12 @@ lemma localSupport_card_le (M : ℕ) (y : Fin (blockCount M)) :
   calc
     (insert y ((Finset.univ : Finset (Fin 4)).image
         (fun j => blockSucc M y j))).card
-        ≤ 1 + ((Finset.univ : Finset (Fin 4)).image
-            (fun j => blockSucc M y j)).card :=
+        ≤ ((Finset.univ : Finset (Fin 4)).image
+            (fun j => blockSucc M y j)).card + 1 :=
           Finset.card_insert_le _ _
-    _ ≤ 1 + (Finset.univ : Finset (Fin 4)).card :=
-          Nat.add_le_add_left Finset.card_image_le 1
-    _ = 1 + 4 := by simp
+    _ ≤ (Finset.univ : Finset (Fin 4)).card + 1 :=
+          Nat.add_le_add_right Finset.card_image_le 1
+    _ = 4 + 1 := by simp
     _ ≤ 5 := by norm_num
 
 /-- For block `y`, only a local boundary link of block `x` is used when `x`
@@ -255,12 +271,12 @@ def uniformBlockInfluence (M : ℕ) (β : ℝ) : BlockInfluence (blockCount M) w
 
 /-- If two Gibbs weights differ by at most `boundaryD` in `plaquetteSum`,
 their ratio is at most `1 + 2 β boundaryD` at small `β`. -/
-lemma weight_ratio_of_abs_boundaryD {N : ℕ} {β : ℝ} (hβ : SU2SmallBeta N β)
-    (ω₁ ω₂ : Config N)
+lemma weight_ratio_of_abs_boundaryD {N : ℕ} {β : ℝ}
+    (hβ : SU2BlockBoundarySmall β) (ω₁ ω₂ : Config N)
     (hdiff : |plaquetteSum ω₁ - plaquetteSum ω₂| ≤ boundaryD) :
     weight N β ω₁ ≤ (1 + 2 * (β * boundaryD)) * weight N β ω₂ := by
   have hβ0 : 0 ≤ β := hβ.1
-  have hβD32 : β * boundaryD ≤ 1 / 2 := beta_boundaryD_le N β hβ
+  have hβD32 : β * boundaryD ≤ 1 / 2 := hβ.2
   have hS : plaquetteSum ω₁ ≤ plaquetteSum ω₂ + boundaryD := by
     have h2 := (abs_le.mp hdiff).2
     linarith
@@ -332,7 +348,7 @@ lemma abs_plaquetteSum_blockConfig_boundary_le (M : ℕ)
   simpa using h
 
 lemma blockWeight_ratio_false_true (M : ℕ) (β : ℝ)
-    (hβ : SU2SmallBeta (2 * M + 1) β) (x y : Fin (blockCount M))
+    (hβ : SU2BlockBoundarySmall β) (x y : Fin (blockCount M))
     (hxy : x ≠ y) (s : BlockState M y) :
     weight (2 * M + 1) β (blockConfig M y (blockBoundaryConfig M x false) s) ≤
       blockRatioK β *
@@ -343,7 +359,7 @@ lemma blockWeight_ratio_false_true (M : ℕ) (β : ℝ)
     (abs_plaquetteSum_blockConfig_boundary_le M x y hxy s)
 
 lemma blockWeight_ratio_true_false (M : ℕ) (β : ℝ)
-    (hβ : SU2SmallBeta (2 * M + 1) β) (x y : Fin (blockCount M))
+    (hβ : SU2BlockBoundarySmall β) (x y : Fin (blockCount M))
     (hxy : x ≠ y) (s : BlockState M y) :
     weight (2 * M + 1) β (blockConfig M y (blockBoundaryConfig M x true) s) ≤
       blockRatioK β *
@@ -356,7 +372,7 @@ lemma blockWeight_ratio_true_false (M : ℕ) (β : ℝ)
       exact abs_plaquetteSum_blockConfig_boundary_le M x y hxy s)
 
 lemma blockPartition_le_mul_false_true (M : ℕ) (β : ℝ)
-    (hβ : SU2SmallBeta (2 * M + 1) β) (x y : Fin (blockCount M))
+    (hβ : SU2BlockBoundarySmall β) (x y : Fin (blockCount M))
     (hxy : x ≠ y) :
     blockPartition M β y (blockBoundaryConfig M x false) ≤
       blockRatioK β * blockPartition M β y (blockBoundaryConfig M x true) := by
@@ -367,7 +383,7 @@ lemma blockPartition_le_mul_false_true (M : ℕ) (β : ℝ)
   exact blockWeight_ratio_false_true M β hβ x y hxy s
 
 lemma blockPartition_le_mul_true_false (M : ℕ) (β : ℝ)
-    (hβ : SU2SmallBeta (2 * M + 1) β) (x y : Fin (blockCount M))
+    (hβ : SU2BlockBoundarySmall β) (x y : Fin (blockCount M))
     (hxy : x ≠ y) :
     blockPartition M β y (blockBoundaryConfig M x true) ≤
       blockRatioK β * blockPartition M β y (blockBoundaryConfig M x false) := by
@@ -398,7 +414,7 @@ lemma div_le_sq_mul_div {a b Z W K : ℝ} (ha : a ≤ K * b) (hb : 0 ≤ b)
     _ = K ^ 2 * (b * W⁻¹) := by ring
 
 lemma blockKernel_ratio_false_true (M : ℕ) (β : ℝ)
-    (hβ : SU2SmallBeta (2 * M + 1) β) (x y : Fin (blockCount M))
+    (hβ : SU2BlockBoundarySmall β) (x y : Fin (blockCount M))
     (hxy : x ≠ y) (s : BlockState M y) :
     blockKernel M β y (blockBoundaryConfig M x false) s ≤
       (blockRatioK β) ^ 2 *
@@ -419,7 +435,7 @@ lemma blockKernel_ratio_false_true (M : ℕ) (β : ℝ)
   exact div_le_sq_mul_div hw hb hZ hW hWZ hK
 
 lemma blockKernel_ratio_true_false (M : ℕ) (β : ℝ)
-    (hβ : SU2SmallBeta (2 * M + 1) β) (x y : Fin (blockCount M))
+    (hβ : SU2BlockBoundarySmall β) (x y : Fin (blockCount M))
     (hxy : x ≠ y) (s : BlockState M y) :
     blockKernel M β y (blockBoundaryConfig M x true) s ≤
       (blockRatioK β) ^ 2 *
@@ -440,7 +456,7 @@ lemma blockKernel_ratio_true_false (M : ℕ) (β : ℝ)
   exact div_le_sq_mul_div hw hb hZ hW hWZ hK
 
 lemma blockBoolLaw_le_mul (M : ℕ) (β : ℝ)
-    (hβ : SU2SmallBeta (2 * M + 1) β) (x y : Fin (blockCount M))
+    (hβ : SU2BlockBoundarySmall β) (x y : Fin (blockCount M))
     (hxy : x ≠ y) (q : Bool) :
     blockBoolLaw M β x y false q ≤
       (blockRatioK β) ^ 2 * blockBoolLaw M β x y true q := by
@@ -455,7 +471,7 @@ lemma blockBoolLaw_le_mul (M : ℕ) (β : ℝ)
     simp
 
 lemma blockBoolLaw_le_mul_rev (M : ℕ) (β : ℝ)
-    (hβ : SU2SmallBeta (2 * M + 1) β) (x y : Fin (blockCount M))
+    (hβ : SU2BlockBoundarySmall β) (x y : Fin (blockCount M))
     (hxy : x ≠ y) (q : Bool) :
     blockBoolLaw M β x y true q ≤
       (blockRatioK β) ^ 2 * blockBoolLaw M β x y false q := by
@@ -506,7 +522,7 @@ lemma abs_sub_le_of_ratio_bounds {a b K : ℝ}
       _ = K - 1 := by ring
 
 lemma tvBool_blockBoolLaw_le (M : ℕ) (β : ℝ)
-    (hβ : SU2SmallBeta (2 * M + 1) β) (x y : Fin (blockCount M))
+    (hβ : SU2BlockBoundarySmall β) (x y : Fin (blockCount M))
     (hxy : x ≠ y) :
     tvBool (blockBoolLaw M β x y false) (blockBoolLaw M β x y true) ≤
       (blockRatioK β) ^ 2 - 1 := by
@@ -554,7 +570,7 @@ lemma realBlockInfluence_d_le (M : ℕ) (β : ℝ)
     (realBlockInfluence M β).d x y ≤ (blockRatioK β) ^ 2 - 1 := by
   unfold BlockInfluence.d
   rw [if_neg hxy]
-  exact tvBool_blockBoolLaw_le M β hβ x y hxy
+  exact tvBool_blockBoolLaw_le M β (su2SmallBeta_boundarySmall hβ) x y hxy
 
 /-! ## Volume-independent strong-coupling row bound -/
 
@@ -626,35 +642,7 @@ lemma uniformBlockInfluence_d_le_of_mem (M : ℕ) (β : ℝ)
   change tvBool (uniformBlockBoolLaw M β x y false)
     (uniformBlockBoolLaw M β x y true) ≤ (blockRatioK β) ^ 2 - 1
   rw [hlaw_f, hlaw_t]
-  have hsmall : SU2SmallBeta (2 * M + 1) β := by
-    constructor
-    · exact hβ.1
-    · have hstrong : strongD (2 * M + 1) =
-          512 * (((M + 1 : ℕ) : ℝ) ^ 4) := by
-        unfold strongD
-        have hbase : (((2 * M + 1 : ℕ) : ℝ) + 1) =
-            2 * ((M + 1 : ℕ) : ℝ) := by
-          push_cast
-          ring
-        rw [hbase]
-        ring
-      rw [hstrong]
-      have hβle : β ≤ 1 / 2048 := hβ.2
-      have hb : (1 : ℝ) ≤ (((M + 1 : ℕ) : ℝ) ^ 4) := by
-        have hpow : (1 : ℝ) ≤ ((M + 1 : ℕ) : ℝ) := by
-          have hnat : 1 ≤ M + 1 := Nat.succ_le_succ (Nat.zero_le M)
-          exact_mod_cast hnat
-        have h4 : (1 : ℝ) ^ 4 ≤ ((M + 1 : ℕ) : ℝ) ^ 4 :=
-          pow_le_pow_left₀ (by norm_num) hpow 4
-        simpa using h4
-      have hβB : β * (((M + 1 : ℕ) : ℝ) ^ 4) ≤ 1 / 2048 := by
-        calc
-          β * (((M + 1 : ℕ) : ℝ) ^ 4) ≤ β * 1 :=
-            mul_le_mul_of_nonneg_left hb hβ.1
-          _ = β := by ring
-          _ ≤ 1 / 2048 := hβle
-      nlinarith
-  exact tvBool_blockBoolLaw_le M β hsmall x y hxy
+  exact tvBool_blockBoolLaw_le M β (su2BlockUniformBeta_boundarySmall hβ) x y hxy
 
 lemma uniformBlockInfluence_d_le (M : ℕ) (β : ℝ)
     (hβ : SU2BlockUniformBeta β) (x y : Fin (blockCount M)) :
@@ -694,7 +682,9 @@ lemma uniform_real_block_row_sum_le (M : ℕ) (β : ℝ)
   have hcard : (((Finset.univ.erase y).filter (fun x => x ∈ S)).card : ℝ) ≤
       (S.card : ℝ) := by
     have hnat : ((Finset.univ.erase y).filter (fun x => x ∈ S)).card ≤ S.card :=
-      Finset.card_filter_le _ _
+      Finset.card_le_card (by
+        intro x hx
+        exact (Finset.mem_filter.mp hx).2)
     exact_mod_cast hnat
   have hScard : (S.card : ℝ) ≤ 5 := by
     have hnat : S.card ≤ 5 := localSupport_card_le M y
