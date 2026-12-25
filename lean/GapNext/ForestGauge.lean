@@ -30,14 +30,14 @@ theorem forestToy_fails_DSh {α : ℝ} (hα : α < 1) : ¬ DSh forestToyData α 
   have hc : (1 : ℝ) ≤ α := by
     have h0 := hD 0
     simp [CubeData.classInfluence, forestToyData, Ntrans] at h0
-    norm_num at h0
-    exact h0
+    linarith
   linarith
 
 /-- At `α = 1` the toy data meets the formal inequality, showing that the
 obstruction is exactly the strict constant `α < 1`. -/
 theorem forestToy_holds_at_one : DSh forestToyData 1 := by
   intro c
-  norm_num [CubeData.classInfluence, forestToyData, Ntrans]
+  have h0 : (1 : ℝ) ≤ 1 := le_rfl
+  simpa [CubeData.classInfluence, forestToyData, Ntrans] using h0
 
 end YangMillsGapNext
