@@ -259,7 +259,10 @@ hypothesis `hU`.
    proof sketch, exact gaps and non-composition with T5 are in
    [haar-one-link.md](haar-one-link.md). The honest reassessment of T5, the
    first failing step, the required cube-contraction lemma and the literature
-   check are in [t5-reassess.md](t5-reassess.md).
+   check are in [t5-reassess.md](t5-reassess.md). The side-2 cube bound test is
+   in [wc-ds-small-cube.md](wc-ds-small-cube.md): `r = 9.000000`, margin
+   `1-r = -8.000000`, direct class cap `6.000000` at `β_W = 2,4,8,16`; the
+   one-link-bound WC-DS is not live.
 3. Formalize the transfer-matrix spectral gap `log(1/α)/(2n)` (Theorem 43)
    and the continuum physical gap `m_* = log(1/α)/(2ℓ)` (Theorem 45), then
    connect the resulting Euclidean data to OS reconstruction.
