@@ -1,5 +1,11 @@
 # Gaps and next lemmas
 
+> **Status 2026-12-31 (one-link lane closed).** See
+> [status-2026-12-31.md](status-2026-12-31.md). The open condition is
+> `OneCubeEstimate` / `D(n,α)` with fixed `α<1`, `ℓ>0` and
+> `n_k a_k ≤ ℓ`. The one-link bound gives `r = 9.000000` and direct class
+> cap `6.000000` on `V_2` at `β_W = 2,4,8,16`; it cannot close the condition.
+
 Status date: 2026-12-25; updated 2026-12-31. **No proof of the Clay problem
 is complete.** Fresh checks on 2026-12-31: `lgt` and `OSreconstruction` are
 unchanged since the audited commits; Anaxia `4Y-M` moved to `fe2b9ee` and built
