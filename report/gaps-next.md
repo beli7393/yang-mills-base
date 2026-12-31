@@ -1,13 +1,19 @@
 # Gaps and next lemmas
 
-Status date: 2026-12-25. **No proof of the Clay problem is complete.** These
-three pieces are the strongest audited candidates. They are ordered by how much
+Status date: 2026-12-25; updated 2026-12-31. **No proof of the Clay problem
+is complete.** Fresh checks on 2026-12-31: `lgt` and `OSreconstruction` are
+unchanged since the audited commits; Anaxia `4Y-M` moved to `fe2b9ee` and built
+green in run `52909898838` with 0 `sorry` and 0 `axiom` declarations;
+`OSreconstruction` build and the weaker development comparator passed again in
+run `52909898712` (strict comparator still blocked: the cloud runner has no
+Landlock, and strict landrun needs ABI v9). These three pieces are the
+strongest audited candidates. They are ordered by how much
 of the full 4D Yang–Mills proof each one unlocks. "Claim status" follows the
 audit legend in [lean-audit.md](lean-audit.md): checked, unchecked, unrefereed.
 
 ## 1. Anaxia 4Y-M: one-box reduction and the conditional one-cube gap
 
-**Exact theorem (Lean, checked statically; build not run through this audit's workflow).**
+**Exact theorem (Lean, checked statically; build success in run `52909898838`).**
 `YangMills.OneBox.onebox_gap` in `YangMills/OneBox.lean` (lines 59–67):
 
 ```lean
@@ -24,14 +30,14 @@ SU(2) Yang–Mills in every Wightman continuum limit along the asymptotic-freedo
 tuning, the mass gap is `Δ = t₀⁻¹ log(63/32)`, **given** one pressure bound
 `(P)` on a fixed-size box, uniform in the lattice spacing. The Lean file proves
 the abstract reduction, not `(P)` and not the existence of the continuum limit.
-Repository: <https://github.com/anaxia-research/4Y-M>, commit `3f9d60d`
-(2026-12-24). Actions scan in run
-[51708564534](https://github.com/beli7393/yang-mills-base/actions/runs/51708564534):
-107 Lean files, 23,490 lines, 0 `sorry`, 0 `admit`, 0 `axiom` declarations;
-`axioms.txt` reports 3,076 theorems using only `propext`, `Classical.choice`,
-`Quot.sound`. Claim status: **build checked** in GitHub Actions run
-`51708564534` (`lake build` exit 0 in 606.9 s); **unrefereed** (preprint, no
-peer review).
+Repository: <https://github.com/anaxia-research/4Y-M>, current HEAD `fe2b9ee`
+(2026-12-31; 42 commits after the audited `3f9d60d`). Actions scan in run
+[52909898838](https://github.com/beli7393/yang-mills-base/actions/runs/52909898838):
+110 Lean files, 0 `sorry`, 0 `admit`, 0 `axiom` declarations; `axioms.txt`
+reports 3,219 theorems using only `propext`, `Classical.choice`, `Quot.sound`.
+Claim status: **build checked** in GitHub Actions run `52909898838`
+(`lake build` exit 0 in about 10 min); earlier pinned commit `3f9d60d` built
+in run `51708564534`. **Unrefereed** (preprint, no peer review).
 
 **Gaps.**
 - Bound `(P)` is a hypothesis. It is not proved.
@@ -47,7 +53,12 @@ peer review).
 `X(1012; b) ≤ x*` for all `b` on the tuning range, uniformly in the lattice
 spacing; equivalently prove the one-cube Dobrushin–Shlosman estimate under the
 continuum tuning. This single estimate unlocks the conditional mass-gap theorem
-for every Wightman continuum limit (gap-map pieces 4 and 5).
+for every Wightman continuum limit (gap-map pieces 4 and 5). **Exact statement,
+repository search, proof attempt, first failing step and next sub-lemma:**
+[pressure-bound.md](pressure-bound.md). **Next sub-lemma:** the one-link
+averaged Dobrushin bound `UniformAverageStep`; exact statement, Lean formal
+target and checked finite-state estimate in
+[uniform-average-step.md](uniform-average-step.md).
 
 **Started in this project (2026-12-25).** File
 [`lean/GapNext/OneBox.lean`](../lean/GapNext/OneBox.lean), one lemma:
@@ -182,163 +193,6 @@ files, 577 lines). Sub-lemma 11 still assumes
 `C_{V,j} ≤ (β_W/4) b_j/(1−3β_W)` and `∑_{j∈c\V} b_j ≤ 10m³−2m²`; those
 hypotheses are not proved here for the Wilson measure.
 
-**Restricted model with a proved uniform average (2026-12-25).** Report
-[`report/restricted-model.md`](restricted-model.md) and Lean file
-[`lean/GapNext/RestrictedModel.lean`](../lean/GapNext/RestrictedModel.lean).
-The model keeps `n = 2` fixed (`Ntrans 2 = 1`) and couples two binary
-transverse links with Gibbs weights `2` for equal states and `1` for unequal
-states (`Z = 6`). The conditional influence is `(2-1)/(2+1) = 1/3`; the two
-boundary links give class sum `K_0 = 2/3`. The tuning uses `n_k = 2`,
-`a_k = 1/(k+1)`, `β_k = k`, and `βW_k = 4k`. Lean proves
-`restrictedTuning_isWilson`, `restricted_class_sum_le`,
-`restricted_uniformAverageStep` (with `α = 2/3`, `ℓ = 2`), and
-`restricted_OneCubeEstimate`. **Build:** success in run
-[51732661767](https://github.com/beli7393/yang-mills-base/actions/runs/51732661767)
-on commit `dc74f4f…`: `lake build` exit 0 in 16.2 s, **5 Lean files, 731
-lines, `sorry=0`, `admit=0`, `axiom decl=0`**. Earlier restricted-model runs
-`51730663056`, `51731201503`, `51731681923`, and `51732168549` failed only in
-proof-script lines of `restricted_class_sum_le`; commits `a1e7a56`, `1b918cc`,
-`73179db`, and `dc74f4f` fixed them. **Verdict:** the bound is proved for this
-finite restricted model, but the model is not SU(2) Yang–Mills; `hU` for the
-actual SU(2) Wilson tuning remains open. The `blowupTuning` refutation and the
-conditional theorem `oneCubeEstimate_of_wilson_tuning` are unchanged.
-
-**SU(2) Wilson Gibbs setup (2026-12-25).** Report
-[`report/su2-setup.md`](su2-setup.md) and Lean file
-[`lean/GapNext/SU2Setup.lean`](../lean/GapNext/SU2Setup.lean). The file sets up
-a finite-volume SU(2) Wilson model on a 4D torus. Link values lie in SU(2)
-(unit quaternions); the finite approximation is the eight quaternion units
-`Q8`. It defines the plaquette holonomy, Wilson weight
-`exp (β * plaquetteSum)`, finite partition function as a finite sum, Gibbs
-probability, and single-link conditional kernels `condPartition`/`condKernel`.
-It proves `weight_pos`, `partition_pos`, `gibbs_sum_one`,
-`condKernel_nonneg`, `condKernel_sum_one`, the deterministic step
-`su2_classInfluence_le_budget_sum`, `su2_DSh_of_class_budget`,
-`su2_uniformBound_of_budgets`, and the strong-coupling implication
-`su2_strong_coupling_DSh`. **Build:** success in run
-[51734869156](https://github.com/beli7393/yang-mills-base/actions/runs/51734869156)
-on commit `429e476…`: `lake build` exit 0 in 21.2 s, **6 Lean files, 1031
-lines, `sorry=0`, `admit=0`, `axiom decl=0`**. The first SU2 run
-`51734343475` failed on four proof-script details; `429e476` fixed them.
-**Verdict:** the specification and non-analytic pieces are proved; the uniform
-bound `K_c ≤ α N_n` for the actual SU(2) measure and the two cluster-expansion
-hypotheses remain open. The character/cluster expansion (Gemini strategy 1)
-fits Lean first; see the arm-strategy comparison in the report.
-
-**SU(2) strong-coupling coefficient bound (2026-12-25).** File
-[`lean/GapNext/SU2Strong.lean`](../lean/GapNext/SU2Strong.lean) adds the
-explicit small-`β` region `SU2SmallBeta N β := 0 ≤ β ∧ β * 32(N+1)^4 ≤ 1/2`
-and proves `su2_coefficient_bound_small_beta`:
-`C_{V,j} ≤ ((4β)/4) * (2 * strongD N) / (1 − 3(4β))` with
-`strongD N = 32(N+1)^4`, using a balanced flip observable, `|χ| ≤ 1`, a weight
-ratio `≤ 1 + 2βD(N)`, and `|condFlipMean| ≤ 2βD(N)`. The orbit count is the
-named missing hypothesis `SU2OrbitCountBound N β`; `su2_strong_coupling_conditional`
-proves `DSh (su2CubeData N β) (alphaStarSU2 (4β) (N+1))` from `SU2SmallBeta`
-and `SU2OrbitCountBound`. The current `su2CubeData` puts all torus links in
-one class, so it does not discharge the orbit count. **Build:** success in run
-[51737411459](https://github.com/beli7393/yang-mills-base/actions/runs/51737411459)
-on commit `a0b7d29…`: `lake build` exit 0 in 25.5 s, **7 Lean files, 1391
-lines, `sorry=0`, `admit=0`, `axiom decl=0`**. Earlier runs `51736395095` and
-`51736896797` failed in proof-script lines; `2039e1c` and `a0b7d29` fixed them.
-**Verdict:** the coefficient hypothesis is proved at strong coupling; the
-orbit count on the old one-class datum is not proved (and is false there); a
-uniform `K_c ≤ α N_n` for all `k` and the weak-coupling side remain open; no
-Clay claim.
-
-**SU(2) boundary datum and proved orbit count (2026-12-25).** Report
-[`report/su2-strong.md`](su2-strong.md) and Lean file
-[`lean/GapNext/SU2Boundary.lean`](../lean/GapNext/SU2Boundary.lean). The new
-datum `su2BoundaryData N β hN` has `Link := Fin 8 × Fin 8` (eight boundary
-links times eight `Q8` values), `classOf := boundaryClass : Fin 8 × Fin 8 →
-Fin 64`, `out := Finset.univ`, `cube := ∅`; interior links are summed out.
-It proves the sharp one-link change bound `boundaryD = 32`, weight
-`2 * boundaryD = 64`, and `su2_boundary_orbit_count`: for every one of the
-64 classes, the class sum is `≤ 10m³ − 2m²` with `m = (N+1)/2`, for
-`SU2BoundaryLarge N := 3 ≤ N`. At `N = 2` this fails exactly: target `117/4`,
-weight `64`, shortfall `139/4` (`su2_boundary_orbit_target_at_two`,
-`su2_boundary_orbit_shortfall_at_two`, `su2_boundary_orbit_fails_at_two`).
-The restated theorem `su2_boundary_strong_coupling` proves
-`DSh (su2BoundaryData N β hN) (alphaStarSU2 (4β) (N+1))` from
-`SU2SmallBeta N β` and `SU2BoundaryLarge N` alone, with no orbit-count
-hypothesis. **Build:** success in run
-[51742711783](https://github.com/beli7393/yang-mills-base/actions/runs/51742711783)
-on commit `4675628…`: `lake build` exit 0 in 27.9 s, **8 Lean files, 2142
-lines, `sorry=0`, `admit=0`, `axiom decl=0`**. Earlier runs `51739043853`,
-`51739648963`, `51740316053`, `51741123253`, and `51741926512` failed in
-proof-script lines; `eac42be`, `1338197`, `ef2cae3`, `2a0d5a5`, and `4675628`
-fixed them. **Verdict:** at strong coupling, the boundary datum has both the
-coefficient bound and the orbit count, so `DSh` follows from `SU2SmallBeta`
-and `N ≥ 3` alone. Uniform-in-`k`, weak coupling, and the full Haar SU(2)
-measure remain open; no Clay claim.
-
-**Block influence bridge and road past strong coupling (2026-12-25).** Report
-[`report/block-influence.md`](block-influence.md) and Lean file
-[`lean/GapNext/BlockInfluence.lean`](../lean/GapNext/BlockInfluence.lean).
-`BlockInfluence B` carries a conditional law of block `y` when block `x`'s
-boundary datum changes; `d x y` is the total-variation change. The named
-hypothesis `SU2BlockContraction F S alpha` states
-`0 <= alpha`, `alpha < 1`, and `sum_{x != y} d_k(x,y) <= alpha` at every scale.
-`su2_DSh_of_block_contraction` proves the bridge: if row sums are at most
-`alpha`, then `DSh D (blockAlpha B alpha)` with block count `B = N_n` and
-`blockAlpha B alpha = (1 + (B - 1) alpha) / B < 1` for `B >= 2`. The tuning
-theorem `oneCubeEstimate_of_block_contraction` proves `OneCubeEstimate F`
-from `SU2BlockContraction`, a scale bound `n_k a_k <= l`, and block data, with
-uniform constant `(1 + alpha) / 2 < 1`. **Build:** success in run
-[51745513882](https://github.com/beli7393/yang-mills-base/actions/runs/51745513882)
-on commit `b52a00d…`: `lake build` exit 0 in 35.8 s, **9 Lean files, 2425
-lines, `sorry=0`, `admit=0`, `axiom decl=0`**. **Verdict:** the TV definition,
-bridge, constants, and conditional theorem are proved; the uniform block
-contraction through crossover and weak coupling is open research today, and
-`SU2BlockSystem` is not built for the actual SU(2) Wilson measure. Honest
-chance that this route closes the full bound with current technology in five
-to ten years: low, about 10 percent. The small-`beta` restriction in
-`SU2Boundary.lean` stays in place. The `N = 2` failure is not repairable by a
-class split: one link already weighs `64 > 117/4`, and a larger `Q8`-like
-subgroup does not lower `boundaryD = 32`. No Clay claim.
-
-**Real SU(2) block system at strong coupling (2026-12-25).** Report
-[`report/block-influence.md`](block-influence.md) and Lean file
-[`lean/GapNext/SU2BlockSystem.lean`](../lean/GapNext/SU2BlockSystem.lean).
-For torus side `n = 2 * M + 2`, the file defines block scale `R = 2`, block
-count `B = (M + 1)^4 = N_n`, block states, the block conditional kernel
-`blockKernel`, and proves it is a probability kernel (`blockPartition_pos`,
-`blockKernel_nonneg`, `blockKernel_sum_one`). The induced
-`realBlockInfluence` is a `BlockInfluence B`. In the same small-`β` region
-`SU2SmallBeta (2 * M + 1) β`, one boundary-link change gives weight ratio at
-most `1 + 64 β` and block-law TV at most `(1 + 64 β)^2 - 1 ≤ 192 β`; hence
-row sums are at most `B * 192 β ≤ 3 / 16 < 1 / 4`. Thus
-`su2_real_block_contraction_strong` proves the row-sum part at one scale with
-`alpha = 1 / 4`, and `su2_real_block_DSh_strong` gives `DSh` with uniform
-constant `5 / 8`. **Build:** success in run
-[51748905301](https://github.com/beli7393/yang-mills-base/actions/runs/51748905301)
-on commit `b23ae4b…`: `lake build` exit 0 in 44.6 s, **10 Lean files, 3138
-lines, `sorry=0`, `admit=0`, `axiom decl=0`**; first run `51748118940` failed
-on proof-script details, `b23ae4b` fixed them. **Verdict:** the real block
-system and one-scale strong-coupling contraction are proved; the tuning-level
-`SU2BlockContraction` (whose coupling tends to infinity) and crossover or weak
-coupling stay open. A numeric `Q8` test shows `su2Influence` increases with `β`
-(not monotone decreasing); this is a counterexample to the direction, not a
-proof of contraction failure. Honest chance remains about 10 percent; no Clay
-claim.
-
-**Volume-independent strong-coupling fix (2026-12-25).** Report
-[`report/block-influence.md`](block-influence.md) and the same Lean file fix the
-volume-dependent region. The new fixed cutoff is **`β₀ = 1 / 2048`** with
-`SU2BlockUniformBeta β := 0 ≤ β ∧ β ≤ β₀` (no `N` in the condition). Using
-the explicit character/heat-kernel coefficient-ratio bound `K(β) = 1 + 64 β`
-and local support of at most five blocks, `K(β)^2 - 1 ≤ 192 β`, and
-`5 * 192 β ≤ 15/32 < 1/2`. Thus `su2_real_block_contraction_uniform` proves
-row sums at most **`alpha = 1 / 2` for every `M`**, and
-`su2_real_block_DSh_uniform` gives `DSh` with uniform constant **`3 / 4`**
-(`(1 + 1/2)/2`). The old `SU2SmallBeta` lemma is kept for reference, but the
-new theorems do not use it. **Build:** success in run
-[51752055859](https://github.com/beli7393/yang-mills-base/actions/runs/51752055859)
-on commit `188f4f4…`: `lake build` exit 0 in 58.4 s, **10 Lean files, 3421
-lines, `sorry=0`, `admit=0`, `axiom decl=0`**. **Verdict:** strong coupling is
-now uniform in volume; the missing piece of this route is only crossover and
-weak coupling (and the tuning-level all-scale assertion). Honest chance stays
-about 10 percent; no Clay claim.
-
 **Route A — forest/axial gauge failure test (2026-12-25).** Report
 [`report/forest-gauge.md`](forest-gauge.md) and Lean file
 [`lean/GapNext/ForestGauge.lean`](../lean/GapNext/ForestGauge.lean). On the
@@ -386,21 +240,24 @@ prove the missing uniform average; that analytic input is the explicit
 hypothesis `hU`.
 
 **Next missing steps in order.**
-1. Prove `SU2BlockContraction` for the actual SU(2) Wilson measure at block
-   scale `R = 2` beyond the strong-coupling region: `SU2BlockSystem.lean` now
-   builds the real block partition and conditional kernel and proves row sums
-   at most `alpha = 1 / 2` for the fixed volume-independent cutoff
-   `β₀ = 1 / 2048`, with uniform `DSh` constant `3 / 4`; strong coupling is
-   uniform in volume, and only the tuning-level all-scale bound through
-   crossover and weak coupling is open research. The small-`β` restriction in
-   `SU2Boundary.lean` remains in place this turn.
+1. Formalize the SU(2) Wilson Gibbs specification and prove the single-link
+   influence bound `C_{V,j} ≤ (β_W/4) b_j/(1−3β_W)` and the orbit count
+   `∑_{j∈c\V} b_j ≤ 10m³−2m²`, to discharge the hypotheses of
+   `strong_coupling_DSh` and obtain `D(n, α̂_n)` at strong coupling.
 2. Supply the explicit hypothesis `hU : ∃ P, UniformAverageStep F P` for the
    actual SU(2) Wilson tuning: build the joint transverse-link coupling inside
    the cube (p. 41) and prove the uniform class average with fixed `α < 1` and
    `n_k a_k ≤ ℓ`, or show failure in the actual SU(2) forest gauge and move to
    block-averaged variables (p. 34). The old step from `IsWilsonTuning` alone
    is false (`blowupTuning`); the small-lattice Route A test also fails for the
-   massless Gaussian model at `t = 0`; the actual SU(2) case is open.
+   massless Gaussian model at `t = 0`; the actual SU(2) case is open. The exact
+   one-link averaged target, Lean interface (`OneLinkAveragedDobrushin`) and
+   checked finite-state estimate are in
+   [uniform-average-step.md](uniform-average-step.md); the analytic bound is
+   still open. Next sub-lemma: continuous-Haar SU(2) one-link bound, then the
+   cube comparison T5 that turns it into `C_{V_k,j}` bounds. The Haar statement,
+   proof sketch, exact gaps and non-composition with T5 are in
+   [haar-one-link.md](haar-one-link.md).
 3. Formalize the transfer-matrix spectral gap `log(1/α)/(2n)` (Theorem 43)
    and the continuum physical gap `m_* = log(1/α)/(2ℓ)` (Theorem 45), then
    connect the resulting Euclidean data to OS reconstruction.
@@ -429,13 +286,17 @@ Static scan: 855 Lean files, 349,419 lines; the only 3 `sorry` tokens are in
 `os-reconstruction/verification/comparator/Challenge.lean`, the comparator's
 intentional placeholder file, excluded from `defaultTargets`. No project axiom
 declarations. Claim status: **checked statically and build checked** in GitHub
-Actions (`lake build` exit 0; see [lean-audit.md](lean-audit.md)). Comparator
-in run `51708564534`: **strict mode failed with exit 1** at the run sandbox
-(Landlock ABI v8 on the runner, v9 required); **development mode** (explicitly
-unsandboxed, `--development`) built `Solution`, exported `e_to_r`, `e_to_r_osii`,
-`r_to_e`, and the Lean default kernel accepted the solution (`Your solution is
-okay!`); combined post command exit 0 in 575.9 s. Strict sandboxed comparator:
-**unchecked**; development comparator: **checked** in Actions; **unrefereed**.
+Actions (`lake build` exit 0 in run `52909898712`; see
+[lean-audit.md](lean-audit.md)). Comparator on 2026-12-31: the cloud runner
+has no Landlock (`/sys/kernel/security/lsm` and `abi_version` absent), so
+**strict mode is blocked** (strict landrun needs **Landlock ABI v9**); the
+Actions runner of run `51708564534` exposed only ABI v8 and strict mode exited
+1. Weaker **development mode** (explicitly unsandboxed, `--development`) passed
+again in run [52909898712](https://github.com/beli7393/yang-mills-base/actions/runs/52909898712)
+(`post_result=success`), and in run `51708564534` built `Solution`, exported
+`e_to_r`, `e_to_r_osii`, `r_to_e`, with kernel acceptance (`Your solution is
+okay!`). Strict sandboxed comparator: **blocked, unchecked**; weaker
+development comparator: **checked** in Actions; **unrefereed**.
 
 **Gaps.**
 - The forward theorem assumes `OsterwalderSchraderAxioms d` and an
