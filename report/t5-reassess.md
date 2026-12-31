@@ -113,7 +113,10 @@ T5 needs a new cube-level theorem, not another one-link lemma. Name it:
 > `OneCubeEstimate`.
 
 The lemma has two independent missing parts: **L1 (interior contraction)**
-and **L2 (boundary class cap)**. Neither is a consequence of the current
+and **L2 (boundary class cap)**. The small-cube bound test on `V_2`
+(side 2) is in [wc-ds-small-cube.md](wc-ds-small-cube.md): it gives
+`r = 9.000000` and direct class cap `6.000000` at `β_W = 2,4,8,16`, so the
+one-link bound does not supply WC-DS. Neither is a consequence of the current
 one-link estimate. L1 is the Dobrushin–Shlosman complete-analyticity style
 input; L2 is the paper's gauge-invariant disorder/joint transverse-link
 resampling input (pp. 34, 40–41). The constants are exactly the fixed
