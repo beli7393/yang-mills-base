@@ -174,9 +174,9 @@ c0/(1−12c0)(20/n−8/n²)`, `alphaStarSU2 βW n = βW/(1−3βW)(5/n−2/n²)`
 
 **Route B — joint transverse-link resampling gap attacked (2026-12-25).**
 Report [`report/resampling-gap.md`](resampling-gap.md) records the field audit.
-In `OneCube.lean`, `canonicalJointResamplingPlan F` sets `budget k j = C_{V,j}`
-and proves every plan field (`budget_nonneg`, `resampling_bound`) with no joint
-law. `oneCubeEstimate_iff_exists_uniformAverageStep F` proves
+In `OneCube.lean`, `canonicalJointResamplingPlan F` sets
+`budget k j = C_{V,j}` and proves every plan field (`budget_nonneg`,
+`resampling_bound`) with no joint law. `oneCubeEstimate_iff_exists_uniformAverageStep F` proves
 `OneCubeEstimate F ↔ ∃ P, UniformAverageStep F P`. So all content is the
 uniform average: fixed `α < 1` and `ℓ > 0`, class sums at most `α Ntrans`,
 and `n_k a_k ≤ ℓ`. The old general statement from `IsWilsonTuning F` alone is
@@ -257,7 +257,9 @@ hypothesis `hU`.
    still open. Next sub-lemma: continuous-Haar SU(2) one-link bound, then the
    cube comparison T5 that turns it into `C_{V_k,j}` bounds. The Haar statement,
    proof sketch, exact gaps and non-composition with T5 are in
-   [haar-one-link.md](haar-one-link.md).
+   [haar-one-link.md](haar-one-link.md). The honest reassessment of T5, the
+   first failing step, the required cube-contraction lemma and the literature
+   check are in [t5-reassess.md](t5-reassess.md).
 3. Formalize the transfer-matrix spectral gap `log(1/α)/(2n)` (Theorem 43)
    and the continuum physical gap `m_* = log(1/α)/(2ℓ)` (Theorem 45), then
    connect the resulting Euclidean data to OS reconstruction.
