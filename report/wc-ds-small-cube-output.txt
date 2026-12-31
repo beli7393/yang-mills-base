@@ -1,0 +1,21 @@
+WC-DS small-cube test (side n=2, V={0,1}^4, open cube)
+lattice dimension d=4; sites in V=16; interior links=32
+four-dimensional links: 64 residue classes mod 2Z^4
+interior-link classes used by V: 32 of 64
+interior graph: degree set=[9]; every link has 3 interior plaquettes
+boundary links touching a V plaquette: 160
+boundary classes hit by these links: 64 of 64
+max boundary links in one class: 3
+boundary incidence pairs (e,j): 288; max pairs in one class p_max=6
+N_n=(n/2)^4=1
+
+beta_W  tanh(12*beta_W)  r=9*t        margin(1-r)   max_class_direct  direct/N_2
+     2  1.000000          9.000000     -8.000000      6.000000          6.000000
+     4  1.000000          9.000000     -8.000000      6.000000          6.000000
+     8  1.000000          9.000000     -8.000000      6.000000          6.000000
+    16  1.000000          9.000000     -8.000000      6.000000          6.000000
+
+Read: r = lambda_max(R) = 9*t > 1 at every beta_W >= 2.
+The WC-DS factor 1/(1-r) is negative/undefined there, so the WC-DS
+boundary cap fails before the class sum can be checked.
+The direct class sum p_max*t already exceeds alpha*N_2=alpha<1.
